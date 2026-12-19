@@ -1,34 +1,71 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SK ADS — Admin Panel</title>
-<link rel="stylesheet" href="../frontend/styles.css">
-<style>main{max-width:900px}table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:8px;border-bottom:1px solid #ffffff1a;text-align:left;vertical-align:top}
-.btn-sm{padding:7px 10px;border-radius:10px;border:1px solid var(--cyan);background:none;color:var(--cyan);cursor:pointer;margin:2px}
-select{width:100%;margin-top:6px;padding:12px;border-radius:12px;background:#000a;color:var(--text);border:1px solid #ffffff2a}</style>
-</head><body><main>
-<header><div class="brand">SK <span>ADS</span> ADMIN</div></header>
+<style>
+:root{--bg:#050816;--card:#0d1330cc;--line:#ffffff1f;--text:#eef2ff;--muted:#9aa7d0;--cyan:#22d3ee;--blue:#3b82f6;--purple:#8b5cf6;--green:#34d399;--red:#fb7185}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+background:radial-gradient(900px 500px at 85% -10%,#312e81 0,transparent 60%),radial-gradient(700px 420px at -10% 10%,#0e3a5c 0,transparent 55%),var(--bg);min-height:100vh}
+main{max-width:980px;margin:0 auto;padding:18px 14px 48px}
+header{display:flex;align-items:center;gap:12px;padding:8px 2px 18px}
+.logo{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;
+background:conic-gradient(from 210deg,var(--purple),var(--blue),var(--cyan),var(--purple));box-shadow:0 0 22px #3b82f655}
+.brand{font-size:22px;font-weight:800;letter-spacing:.5px}.brand span{color:var(--cyan)}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;backdrop-filter:blur(10px);box-shadow:0 10px 30px #00000055}
+h3{margin:26px 4px 4px;font-size:16px;letter-spacing:.3px}
+h3 small{color:var(--muted);font-weight:500;font-size:12px}
+label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 0;text-transform:capitalize}
+input,select{width:100%;margin-top:6px;padding:13px 14px;border-radius:12px;background:#070c24;color:var(--text);
+border:1px solid var(--line);font-size:15px;outline:none}
+input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #22d3ee33}
+.btn-primary{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;font-size:15.5px;font-weight:700;color:#fff;cursor:pointer;
+background:linear-gradient(90deg,var(--blue),var(--purple));box-shadow:0 8px 22px #3b82f655}
+.btn-primary:active{transform:scale(.99)}
+.btn-ghost{margin-top:14px;padding:11px 16px;border-radius:12px;border:1px solid var(--cyan);background:none;color:var(--cyan);font-weight:600;cursor:pointer}
+.btn-sm{padding:8px 12px;border-radius:10px;border:1px solid var(--cyan);background:#22d3ee14;color:var(--cyan);cursor:pointer;margin:2px;font-weight:600;font-size:12.5px}
+.status{min-height:18px;color:var(--red);font-size:13.5px;margin:12px 2px 0}
+.hidden{display:none!important}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:6px}
+#stats .card{margin:0;padding:16px;background:linear-gradient(150deg,#1e1b4b,#0d1330 65%)}
+#stats small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+#stats b{display:block;font-size:26px;margin-top:6px;color:#fff}
+#settings-form{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+#settings-form .btn-primary,#settings-form .status{grid-column:1/-1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.row small{display:block;color:var(--muted);margin-top:3px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
+@media(max-width:560px){#stats{grid-template-columns:1fr 1fr}#settings-form{grid-template-columns:1fr 1fr}.brand{font-size:19px}main{padding:14px 10px 40px}}
+</style></head><body><main>
+<header><div class="logo">SK</div><div><div class="brand">SK <span>ADS</span> ADMIN</div>
+<div class="sub">Revenue Pro Max • Control Panel</div></div></header>
+
 <div id="login" class="card">
-  <h3>Admin Login</h3>
-  <label>Backend URL<input id="api-base" placeholder="https://your-backend.onrender.com"></label>
-  <label>Username<input id="u" autocomplete="username"></label>
-  <label>Password<input id="p" type="password" autocomplete="current-password"></label>
+  <h3 style="margin-top:0">🔐 Admin Login</h3>
+  <label>Backend URL<input id="api-base" placeholder="https://sk-ads-revenue-pro-max-api.onrender.com"></label>
+  <label>Username<input id="u" autocomplete="username" placeholder="Sarojkumar"></label>
+  <label>Password<input id="p" type="password" autocomplete="current-password" placeholder="••••••••••"></label>
   <button class="btn-primary" id="btn-login">Login</button>
   <p class="status" id="login-status"></p>
 </div>
+
 <div id="panel" class="hidden">
-  <div class="grid2" id="stats"></div>
-  <h3>Reward Settings (defaults are placeholders — review before launch)</h3>
+  <h3>📊 Dashboard</h3>
+  <div id="stats"></div>
+  <h3>⚙️ Reward Settings <small>(coins / limits — yahan se control karo)</small></h3>
   <div class="card" id="settings-form"></div>
-  <h3>Ad Providers</h3><div class="card" id="providers"></div>
-  <h3>Withdrawal Queue</h3>
-  <div class="card"><div style="overflow-x:auto"><table id="wd-table"></table></div>
-  <button class="btn-ghost" id="btn-export">Export Withdrawals CSV</button></div>
-  <h3>Users</h3>
-  <div class="card"><div style="overflow-x:auto"><table id="users-table"></table></div></div>
-  <h3>Audit Logs</h3>
-  <div class="card"><div style="overflow-x:auto"><table id="audit-table"></table></div></div>
+  <h3>📺 Ad Providers</h3><div class="card" id="providers"></div>
+  <h3>💸 Withdrawal Queue <small>(user ki paisa request yahan aayegi)</small></h3>
+  <div class="card"><div class="table-wrap"><table id="wd-table"></table></div>
+  <button class="btn-ghost" id="btn-export">⬇ Export Withdrawals CSV</button></div>
+  <h3>👥 Users</h3>
+  <div class="card"><div class="table-wrap"><table id="users-table"></table></div></div>
+  <h3>📜 Audit Logs</h3>
+  <div class="card"><div class="table-wrap"><table id="audit-table"></table></div></div>
 </div>
 </main>
 <script src="admin.js"></script>
