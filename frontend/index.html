@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SK ADS REVENUE PRO MAX</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<div id="splash">
+  <div class="logo-ring"><div class="logo-text">SK<span>ADS</span></div></div>
+  <h1>SK ADS REVENUE<br>PRO MAX</h1>
+  <div class="loader"><i></i></div>
+  <p id="splash-msg">Secure Telegram login…</p>
+</div>
+
+<div id="blocked" class="hidden center-screen">
+  <h2>📱 Open inside Telegram</h2>
+  <p>This Mini App needs Telegram login. Please open it from the SK ADS bot — balances are never shown without verified login.</p>
+</div>
+
+<main id="app" class="hidden">
+  <header>
+    <div class="brand">SK <span>ADS</span></div>
+    <div id="hdr-user" class="hdr-user"></div>
+  </header>
+
+  <section id="tab-home" class="tab active">
+    <div class="card hero">
+      <small>Available Coins</small>
+      <div class="big" id="d-available">0</div>
+      <small id="d-inr">≈ ₹0 withdrawable</small>
+    </div>
+    <div class="grid2">
+      <div class="card"><small>Today's Earnings</small><b id="d-today">0</b></div>
+      <div class="card"><small>Lifetime Earnings</small><b id="d-lifetime">0</b></div>
+      <div class="card"><small>Ads Watched</small><b id="d-ads">0</b></div>
+      <div class="card"><small>Referral Earnings</small><b id="d-refearn">0</b></div>
+      <div class="card"><small>Pending</small><b id="d-pending">0</b></div>
+      <div class="card"><small>Total Withdrawn</small><b id="d-withdrawn">0</b></div>
+    </div>
+    <h3>Recent Transactions</h3>
+    <div id="d-tx" class="list"></div>
+  </section>
+
+  <section id="tab-earn" class="tab">
+    <div class="card hero">
+      <small>Rewarded Ads</small>
+      <div class="big" id="earn-reward">—</div>
+      <small id="earn-note">Coins credit only after server-verified ad completion.</small>
+      <button id="btn-watch" class="btn-primary">▶ Watch Ad &amp; Earn</button>
+      <p id="ad-status" class="status"></p>
+    </div>
+    <div class="card">
+      <h3>📅 Daily Check-in</h3>
+      <p id="checkin-note">Claim once per day.</p>
+      <button id="btn-checkin" class="btn-ghost">Claim Check-in</button>
+      <p id="checkin-status" class="status"></p>
+    </div>
+  </section>
+
+  <section id="tab-refer" class="tab">
+    <div class="card hero">
+      <small>Your Referral Link</small>
+      <div class="ref-link" id="ref-link">Loading…</div>
+      <button id="btn-copy-ref" class="btn-primary">Copy Link</button>
+      <p class="status" id="ref-status"></p>
+    </div>
+    <div class="grid2">
+      <div class="card"><small>Invited</small><b id="ref-total">0</b></div>
+      <div class="card"><small>Qualified</small><b id="ref-qualified">0</b></div>
+      <div class="card"><small>Referral Coins Earned</small><b id="ref-earned">0</b></div>
+      <div class="card"><small>Reward per Qualified Friend</small><b id="ref-reward">—</b></div>
+    </div>
+    <p class="fine">Reward credits only after your friend watches their first verified ad. Self-referrals are blocked.</p>
+    <div id="ref-history" class="list"></div>
+  </section>
+
+  <section id="tab-wallet" class="tab">
+    <div class="card hero">
+      <small>Available Balance</small>
+      <div class="big" id="w-available">0</div>
+      <small id="w-inr"></small>
+    </div>
+    <div class="card">
+      <h3>💸 Withdraw via UPI</h3>
+      <p class="fine" id="w-rules"></p>
+      <label>Coins<input id="wd-coins" type="number" inputmode="numeric" placeholder="1000"></label>
+      <label>UPI ID<input id="wd-upi" type="text" placeholder="yourname@okhdfcbank" autocomplete="off"></label>
+      <button id="btn-withdraw" class="btn-primary">Request Withdrawal</button>
+      <p id="wd-status" class="status"></p>
+    </div>
+    <h3>Withdrawal History</h3>
+    <div id="w-history" class="list"></div>
+    <h3>All Transactions</h3>
+    <div id="w-tx" class="list"></div>
+  </section>
+
+  <section id="tab-profile" class="tab">
+    <div class="card center">
+      <div class="avatar" id="p-avatar">SK</div>
+      <h3 id="p-name">—</h3>
+      <p class="fine" id="p-id"></p>
+    </div>
+    <div class="card">
+      <p>🛡 Rewards credit only after verified ad completion.</p>
+      <p>⚖️ Earnings depend on real ad revenue — no fixed income is promised.</p>
+      <p>🇮🇳 Daily limits reset at midnight IST.</p>
+    </div>
+  </section>
+
+  <nav id="bottom-nav">
+    <button data-tab="home" class="active">🏠<span>Home</span></button>
+    <button data-tab="earn">▶️<span>Earn</span></button>
+    <button data-tab="refer">👥<span>Refer</span></button>
+    <button data-tab="wallet">👛<span>Wallet</span></button>
+    <button data-tab="profile">👤<span>Profile</span></button>
+  </nav>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>

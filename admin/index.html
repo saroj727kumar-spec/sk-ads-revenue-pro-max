@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SK ADS — Admin Panel</title>
+<link rel="stylesheet" href="../frontend/styles.css">
+<style>main{max-width:900px}table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px;border-bottom:1px solid #ffffff1a;text-align:left;vertical-align:top}
+.btn-sm{padding:7px 10px;border-radius:10px;border:1px solid var(--cyan);background:none;color:var(--cyan);cursor:pointer;margin:2px}
+select{width:100%;margin-top:6px;padding:12px;border-radius:12px;background:#000a;color:var(--text);border:1px solid #ffffff2a}</style>
+</head><body><main>
+<header><div class="brand">SK <span>ADS</span> ADMIN</div></header>
+<div id="login" class="card">
+  <h3>Admin Login</h3>
+  <label>Backend URL<input id="api-base" placeholder="https://your-backend.onrender.com"></label>
+  <label>Username<input id="u" autocomplete="username"></label>
+  <label>Password<input id="p" type="password" autocomplete="current-password"></label>
+  <button class="btn-primary" id="btn-login">Login</button>
+  <p class="status" id="login-status"></p>
+</div>
+<div id="panel" class="hidden">
+  <div class="grid2" id="stats"></div>
+  <h3>Reward Settings (defaults are placeholders — review before launch)</h3>
+  <div class="card" id="settings-form"></div>
+  <h3>Ad Providers</h3><div class="card" id="providers"></div>
+  <h3>Withdrawal Queue</h3>
+  <div class="card"><div style="overflow-x:auto"><table id="wd-table"></table></div>
+  <button class="btn-ghost" id="btn-export">Export Withdrawals CSV</button></div>
+  <h3>Users</h3>
+  <div class="card"><div style="overflow-x:auto"><table id="users-table"></table></div></div>
+  <h3>Audit Logs</h3>
+  <div class="card"><div style="overflow-x:auto"><table id="audit-table"></table></div></div>
+</div>
+</main>
+<script src="admin.js"></script>
+</body></html>

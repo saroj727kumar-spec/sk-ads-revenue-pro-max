@@ -1,0 +1,181 @@
+"use strict";
+const tg = window.Telegram && window.Telegram.WebApp;
+const API = (window.SKADS_API_BASE || "").replace(/\/$/, "");
+let token = null, cfg = null, dash = null, monetagReady = false;
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, {
+    method: opts.method || "GET",
+    headers: { "Content-Type": "application/json",
+               ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || ("Server error " + r.status));
+  return data;
+}
+function animateNum(el, to) {
+  const from = 0, t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / 700);
+    el.textContent = fmt(Math.round(from + (to - from) * k));
+    if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function txRows(list) {
+  if (!list || !list.length) return '<div class="row">No transactions yet</div>';
+  return list.map(t => `<div class="row"><div>${t.type.replace(/_/g, " ")}
+    <small>${new Date(t.created_at).toLocaleString("en-IN")}${t.note ? " • " + t.note : ""}</small></div>
+    <div class="${t.amount_coins >= 0 ? "pos" : "neg"}">${t.amount_coins >= 0 ? "+" : ""}${fmt(t.amount_coins)}</div></div>`).join("");
+}
+function render() {
+  if (!dash) return;
+  animateNum($("d-available"), dash.available_coins);
+  const inr = cfg ? dash.available_coins / cfg.rewards.coins_per_inr : 0;
+  $("d-inr").textContent = "≈ ₹" + inr.toFixed(2) + " withdrawable";
+  $("d-today").textContent = fmt(dash.today_earnings_coins);
+  $("d-lifetime").textContent = fmt(dash.total_earned_coins);
+  $("d-ads").textContent = fmt(dash.total_ads_watched);
+  $("d-refearn").textContent = fmt(dash.referral_earnings_coins);
+  $("d-pending").textContent = fmt(dash.pending_coins);
+  $("d-withdrawn").textContent = fmt(dash.total_withdrawn_coins);
+  $("d-tx").innerHTML = txRows(dash.recent_transactions);
+  $("w-available").textContent = fmt(dash.available_coins);
+  $("w-inr").textContent = $("d-inr").textContent;
+  $("hdr-user").textContent = dash.username ? "@" + dash.username : (dash.first_name || "");
+  $("p-name").textContent = dash.first_name || "SK User";
+  $("p-id").textContent = "Telegram ID: " + dash.telegram_id + " • Code: " + dash.referral_code;
+  $("p-avatar").textContent = (dash.first_name || "SK").slice(0, 2).toUpperCase();
+}
+async function refresh() { dash = await api("/api/dashboard"); render(); }
+
+function loadMonetag() {
+  if (!cfg.ads_live) {
+    $("earn-note").textContent = "Ads are not activated yet. No rewards can be earned until the admin enables a verified ad provider.";
+    $("btn-watch").disabled = true; $("btn-watch").textContent = "Ads Not Activated Yet";
+    return;
+  }
+  const s = document.createElement("script");
+  s.src = cfg.monetag_sdk_url;
+  s.dataset.zone = cfg.monetag_zone_id;
+  s.dataset.sdk = "show_" + cfg.monetag_zone_id;
+  s.onload = () => { monetagReady = typeof window["show_" + cfg.monetag_zone_id] === "function"; };
+  s.onerror = () => { $("ad-status").textContent = "Ad SDK failed to load. Check connection and retry."; };
+  document.head.appendChild(s);
+}
+
+async function watchAd() {
+  const btn = $("btn-watch"), st = $("ad-status");
+  btn.disabled = true; st.textContent = "Preparing ad…";
+  try {
+    if (!monetagReady) throw new Error("Ad SDK still loading, wait a few seconds and retry.");
+    const session = await api("/api/ads/session", { method: "POST" });
+    st.textContent = "Ad loading… watch it fully.";
+    const show = window["show_" + cfg.monetag_zone_id];
+    try {
+      await show({ type: "end", ymid: session.ymid, requestVar: session.request_var });
+    } catch (e) {
+      st.textContent = (String(e).includes("Empty feed"))
+        ? "No ad available right now. Try again in a few minutes — no coins were deducted."
+        : "Ad could not be shown. No reward for incomplete ads.";
+      return;
+    }
+    // Frontend promise is NOT proof: poll server until postback credits.
+    st.textContent = "Ad finished. Verifying reward with server…";
+    for (let i = 0; i < 15; i++) {
+      await new Promise(r => setTimeout(r, 2000));
+      const s = await api("/api/ads/status/" + session.ymid);
+      if (s.status === "credited") {
+        st.textContent = "✅ +" + fmt(s.reward_coins) + " coins credited (server verified).";
+        await refresh(); return;
+      }
+      if (s.status === "non_valued") {
+        st.textContent = "This ad view was marked non-valued by the ad network, so no coins were credited.";
+        return;
+      }
+    }
+    st.textContent = "Verification is still pending. Coins credit automatically if the ad network confirms — check Home in a few minutes.";
+  } catch (e) { st.textContent = e.message; }
+  finally { btn.disabled = false; }
+}
+
+async function loadReferrals() {
+  const r = await api("/api/referrals");
+  $("ref-link").textContent = r.referral_link || "Bot username not configured yet";
+  $("ref-total").textContent = fmt(r.total_invited);
+  $("ref-qualified").textContent = fmt(r.qualified);
+  $("ref-earned").textContent = fmt(r.earned_coins);
+  $("ref-history").innerHTML = r.history.length ? r.history.map(h =>
+    `<div class="row"><div>${h.first_name || h.username || "Friend"}
+     <small>${new Date(h.created_at).toLocaleDateString("en-IN")}</small></div>
+     <div>${h.qualified_at ? "✅ +" + fmt(h.reward_coins) : "⏳ pending"}</div></div>`).join("")
+    : '<div class="row">No referrals yet</div>';
+  $("btn-copy-ref").onclick = async () => {
+    if (!r.referral_link) return;
+    try { await navigator.clipboard.writeText(r.referral_link); }
+    catch (_) { /* clipboard may be blocked; link is visible to copy manually */ }
+    $("ref-status").textContent = "Link copied. Share it with friends!";
+  };
+}
+async function loadWallet() {
+  const [wds, txs] = await Promise.all([api("/api/withdrawals"), api("/api/transactions")]);
+  $("w-history").innerHTML = wds.length ? wds.map(w =>
+    `<div class="row"><div>₹${Number(w.amount_inr).toFixed(2)} • ${w.upi_id}
+     <small>${new Date(w.created_at).toLocaleString("en-IN")}${w.utr_reference ? " • UTR " + w.utr_reference : ""}${w.reject_reason ? " • " + w.reject_reason : ""}</small></div>
+     <div>${w.status}</div></div>`).join("") : '<div class="row">No withdrawals yet</div>';
+  $("w-tx").innerHTML = txRows(txs);
+}
+
+document.querySelectorAll("#bottom-nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#bottom-nav button").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  $("tab-" + b.dataset.tab).classList.add("active");
+  if (b.dataset.tab === "refer") loadReferrals().catch(e => $("ref-status").textContent = e.message);
+  if (b.dataset.tab === "wallet") loadWallet().catch(e => $("wd-status").textContent = e.message);
+  if (b.dataset.tab === "home") refresh().catch(() => {});
+});
+$("btn-watch").onclick = watchAd;
+$("btn-checkin").onclick = async () => {
+  try {
+    const r = await api("/api/checkin", { method: "POST" });
+    $("checkin-status").textContent = "✅ +" + fmt(r.coins) + " coins claimed.";
+    await refresh();
+  } catch (e) { $("checkin-status").textContent = e.message; }
+};
+$("btn-withdraw").onclick = async () => {
+  const btn = $("btn-withdraw"); btn.disabled = true;
+  try {
+    const r = await api("/api/withdrawals", { method: "POST", body: {
+      coins: parseInt($("wd-coins").value, 10), upi_id: $("wd-upi").value.trim() } });
+    $("wd-status").textContent = "✅ ₹" + Number(r.amount_inr).toFixed(2) + " — " + r.note;
+    await refresh(); await loadWallet();
+  } catch (e) { $("wd-status").textContent = e.message; }
+  finally { btn.disabled = false; }
+};
+
+(async function boot() {
+  if (tg) { tg.ready(); tg.expand(); }
+  const initData = tg && tg.initData;
+  if (!initData) {
+    $("splash").classList.add("hidden"); $("blocked").classList.remove("hidden"); return;
+  }
+  try {
+    cfg = await api("/api/config");
+    const startParam = (tg.initDataUnsafe && tg.initDataUnsafe.start_param) ||
+      new URLSearchParams(location.search).get("startapp") || "";
+    const auth = await api("/api/auth/telegram", { method: "POST",
+      body: { init_data: initData, start_param: startParam } });
+    token = auth.token; dash = auth.dashboard;
+    $("earn-reward").textContent = "+" + fmt(cfg.rewards.ad_reward_coins) + " coins / ad";
+    $("checkin-note").textContent = "Claim +" + fmt(cfg.rewards.checkin_coins) + " coins once per day (IST).";
+    $("ref-reward").textContent = fmt(cfg.rewards.referral_reward_coins);
+    $("w-rules").textContent = "Minimum " + fmt(cfg.rewards.min_withdraw_coins) + " coins • " +
+      fmt(cfg.rewards.coins_per_inr) + " coins = ₹1 • Mode: " + cfg.payment_mode;
+    loadMonetag(); render();
+    setTimeout(() => { $("splash").classList.add("hidden"); $("app").classList.remove("hidden"); }, 900);
+  } catch (e) {
+    $("splash-msg").textContent = "Login failed: " + e.message + " — close and reopen the app.";
+  }
+})();
