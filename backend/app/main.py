@@ -517,6 +517,35 @@ def channel_check(authorization: str | None = Header(None)):
         log.exception("channel check failed; failing open")
         return {"joined": True, "channel_link": link}
 
+
+class BroadcastIn(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+
+@app.post("/api/admin/broadcast")
+def admin_broadcast(body: BroadcastIn, authorization: str | None = Header(None)):
+    a = current_admin(authorization)
+    with tx() as cur:
+        cur.execute("select telegram_id from users where is_blocked=false")
+        ids = [r["telegram_id"] for r in cur.fetchall()]
+        services.audit(cur, a["name"], "broadcast", {"users": len(ids),
+                       "preview": body.message[:100]})
+    sent = failed = 0
+    for tg_id in ids:
+        try:
+            import urllib.request
+            req = urllib.request.Request(
+                f"https://api.telegram.org/bot{settings.BOT_TOKEN}/sendMessage",
+                data=json.dumps({"chat_id": tg_id, "text": body.message,
+                                 "reply_markup": {"inline_keyboard": [[
+                                     {"text": "▶️ Open SK ADS",
+                                      "url": "https://t.me/" + settings.BOT_USERNAME}]]}}).encode(),
+                headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=8).read()
+            sent += 1
+        except Exception:
+            failed += 1
+    return {"ok": True, "sent": sent, "failed": failed, "total_users": len(ids)}
+
 @app.get("/api/admin/stats")
 def admin_stats(authorization: str | None = Header(None)):
     current_admin(authorization)

@@ -115,3 +115,18 @@ $("btn-export").onclick = async () => {
 };
 if (token && API) { $("login").classList.add("hidden"); $("panel").classList.remove("hidden");
   loadAll().catch(() => { sessionStorage.removeItem("skads_admin"); location.reload(); }); }
+
+$("btn-broadcast").onclick = async () => {
+  const msg = $("bc-msg").value.trim();
+  if (!msg) { $("bc-status").textContent = "Pehle message likho."; return; }
+  if (!confirm("Ye message SAB users ko jayega. Pakka bhejun?")) return;
+  const btn = $("btn-broadcast"); btn.disabled = true;
+  $("bc-status").textContent = "Bhej raha hoon…";
+  try {
+    const r = await api("/api/admin/broadcast", { method: "POST", body: { message: msg } });
+    $("bc-status").textContent = `✅ Bhej diya! ${r.sent} users ko mila` +
+      (r.failed ? `, ${r.failed} ko nahi gaya (bot block hoga)` : "") + ".";
+    $("bc-msg").value = "";
+  } catch (e) { $("bc-status").textContent = e.message; }
+  btn.disabled = false;
+};
