@@ -206,27 +206,13 @@ $("btn-spin").onclick = async () => {
     const target = 360 - (idx * seg + seg / 2);
     wheelAngle += 360 * 6 + ((target - (wheelAngle % 360) + 360) % 360);
     $("wheel").style.transform = `rotate(${wheelAngle}deg)`;
-    setTimeout(async () => {
+    setTimeout(() => {
       $("spin-status").textContent = r.prize_coins > 0
         ? `🎉 You won ${r.prize_coins} coins! Balance: ${fmt(r.balance)}`
         : "😢 Better luck next spin!";
       $("spin-note").textContent = `Win up to 50 coins! Spins left today: ${r.spins_left}/3`;
       loadDashboard().catch(() => {});
-      if (r.spins_left <= 0) { btn.disabled = true; return; }
-      // Spin -> Ad -> Spin: watch an ad to unlock the next spin.
-      btn.textContent = "▶ Watch Ad for Next Spin";
-      $("spin-status").textContent += " Watch an ad to spin again…";
-      try {
-        if (cfg && cfg.ads_live && monetagReady) {
-          const session = await api("/api/ads/session", { method: "POST" });
-          await window["show_" + cfg.monetag_zone_id](
-            { type: "end", ymid: session.ymid, requestVar: "spin_wheel" });
-        }
-      } catch (_) { /* no ad available: still unlock, never punish the user */ }
-      btn.textContent = "🎡 Spin Now";
-      btn.disabled = false;
-      $("spin-status").textContent = "✅ Next spin unlocked! Ad coins (if any) credit after server verification.";
-      loadDashboard().catch(() => {});
+      btn.disabled = r.spins_left <= 0;
     }, 4400);
   } catch (e) {
     $("spin-status").textContent = e.message;
