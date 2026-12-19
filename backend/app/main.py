@@ -492,6 +492,31 @@ def claim_milestone(body: ClaimIn, authorization: str | None = Header(None)):
               f"Invites: {invited}\nPrize: {ms['prize']}")
     return {"ok": True, "message": "Claim received! Admin will contact you on Telegram."}
 
+
+@app.get("/api/channel-check")
+def channel_check(authorization: str | None = Header(None)):
+    p = current_user(authorization)
+    channel = settings.REQUIRED_CHANNEL
+    link = "https://t.me/" + channel.lstrip("@") if channel else None
+    if not channel or not settings.BOT_TOKEN:
+        return {"joined": True, "channel_link": link}
+    with tx() as cur:
+        cur.execute("select telegram_id from users where id=%s", (p["sub"],))
+        tg_id = cur.fetchone()["telegram_id"]
+    try:
+        import urllib.request, urllib.parse
+        q = urllib.parse.urlencode({"chat_id": channel, "user_id": tg_id})
+        with urllib.request.urlopen(
+                f"https://api.telegram.org/bot{settings.BOT_TOKEN}/getChatMember?{q}",
+                timeout=8) as resp:
+            data = json.loads(resp.read())
+        status = (data.get("result") or {}).get("status", "")
+        joined = status in ("creator", "administrator", "member", "restricted")
+        return {"joined": joined, "channel_link": link}
+    except Exception:
+        log.exception("channel check failed; failing open")
+        return {"joined": True, "channel_link": link}
+
 @app.get("/api/admin/stats")
 def admin_stats(authorization: str | None = Header(None)):
     current_admin(authorization)

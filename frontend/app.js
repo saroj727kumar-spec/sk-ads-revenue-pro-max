@@ -174,6 +174,14 @@ $("btn-withdraw").onclick = async () => {
     $("w-rules").textContent = "Minimum " + fmt(cfg.rewards.min_withdraw_coins) + " coins • " +
       fmt(cfg.rewards.coins_per_inr) + " coins = ₹1 • Mode: " + cfg.payment_mode;
     loadMonetag(); render();
+    // Channel gate: must join @skadsrevenue before using the app.
+    try {
+      const gate = await api("/api/channel-check");
+      if (!gate.joined) {
+        if (gate.channel_link) $("gate-join").href = gate.channel_link;
+        $("channel-gate").style.display = "flex";
+      }
+    } catch (_) { /* never lock users out on a check error */ }
     setTimeout(() => { $("splash").classList.add("hidden"); $("app").classList.remove("hidden"); }, 900);
   } catch (e) {
     $("splash-msg").textContent = "Login failed: " + e.message + " — close and reopen the app.";
@@ -249,4 +257,16 @@ loadReferrals = async function () {
   await _loadReferrals();
   const r = await api("/api/referrals");
   renderMilestones(r);
+};
+
+$("gate-check").onclick = async () => {
+  $("gate-status").textContent = "Checking…";
+  try {
+    const gate = await api("/api/channel-check");
+    if (gate.joined) {
+      $("channel-gate").style.display = "none";
+    } else {
+      $("gate-status").textContent = "❌ Abhi join nahi dikha. Pehle Join Channel dabao, join karo, phir ye button dabao.";
+    }
+  } catch (e) { $("gate-status").textContent = e.message; }
 };
