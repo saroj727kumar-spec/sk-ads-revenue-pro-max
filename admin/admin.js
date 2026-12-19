@@ -1,5 +1,5 @@
 "use strict";
-let API = localStorage.getItem("skads_api") || "", token = sessionStorage.getItem("skads_admin") || "";
+let API = localStorage.getItem("skads_api"); if (!API || API.includes("your-backend")) API = "https://sk-ads-revenue-pro-max-api.onrender.com"; let token = sessionStorage.getItem("skads_admin") || "";
 const $ = (id) => document.getElementById(id);
 $("api-base").value = API;
 async function api(path, opts = {}) {
