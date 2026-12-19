@@ -46,6 +46,21 @@ def current_admin(authorization: str | None) -> dict:
     if p.get("role") != "admin": raise HTTPException(403, "Admin token required")
     return p
 
+
+@app.on_event("startup")
+def bootstrap_admin():
+    # One-time admin creation: set ADMIN_USERNAME + ADMIN_PASSWORD in env,
+    # restart, log in, then REMOVE ADMIN_PASSWORD from env.
+    if settings.ADMIN_USERNAME and len(settings.ADMIN_PASSWORD) >= 10:
+        try:
+            with tx() as cur:
+                cur.execute("insert into admin_users(username,password_hash) values (%s,%s) "
+                            "on conflict (username) do update set password_hash=excluded.password_hash",
+                            (settings.ADMIN_USERNAME, hash_password(settings.ADMIN_PASSWORD)))
+            log.info("Admin bootstrap done for %s", settings.ADMIN_USERNAME)
+        except Exception:
+            log.exception("Admin bootstrap failed")
+
 @app.get("/health")
 def health():  # must not need DB
     return {"ok": True, "service": "sk-ads-revenue-pro-max",
