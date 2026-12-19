@@ -13,6 +13,7 @@ class Settings:
     MONETAG_SDK_URL = os.getenv("MONETAG_SDK_URL", "").strip()
     MONETAG_POSTBACK_SECRET = os.getenv("MONETAG_POSTBACK_SECRET", "")
     CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+    ADMIN_TELEGRAM_ID = os.getenv("ADMIN_TELEGRAM_ID", "").strip()
     ADMIN_USERNAME = (os.getenv("ADMIN_USERNAME", "") or os.getenv("ADMIN_USER", "")).strip()
     ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
     RAZORPAYX_KEY_ID = os.getenv("RAZORPAYX_KEY_ID", "")

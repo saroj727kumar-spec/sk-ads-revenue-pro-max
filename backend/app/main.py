@@ -61,6 +61,21 @@ def bootstrap_admin():
         except Exception:
             log.exception("Admin bootstrap failed")
 
+
+def tg_notify(chat_id, text):
+    """Best-effort Telegram message via bot (admin alerts / user updates)."""
+    if not chat_id or not settings.BOT_TOKEN:
+        return
+    try:
+        import urllib.request
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{settings.BOT_TOKEN}/sendMessage",
+            data=json.dumps({"chat_id": chat_id, "text": text}).encode(),
+            headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=8).read()
+    except Exception:
+        log.exception("tg_notify failed")
+
 @app.get("/health")
 def health():  # must not need DB
     return {"ok": True, "service": "sk-ads-revenue-pro-max",
@@ -316,6 +331,8 @@ def create_withdrawal(body: WithdrawIn, authorization: str | None = Header(None)
         cur.execute("select first_name from users where id=%s", (p["sub"],))
         name = cur.fetchone()["first_name"] or "SK Ads User"
     status, note = "pending", "Request received. Admin will process it manually."
+    tg_notify(settings.ADMIN_TELEGRAM_ID,
+              f"💸 New withdrawal request!\nUser: {name}\nAmount: ₹{amount_inr} ({body.coins} coins)\nUPI: {upi}\nAdmin Panel: https://sk-ads-admin.onrender.com")
     if method == "razorpayx":
         try:
             payout = create_upi_payout(name=name, upi_id=upi,

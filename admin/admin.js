@@ -63,9 +63,21 @@ async function loadAll() {
       <td>${esc(w.username || w.telegram_id)}</td><td>${w.amount_inr}</td><td>${esc(w.upi_id)}</td>
       <td>${w.status}${w.utr_reference ? "<br>UTR " + esc(w.utr_reference) : ""}</td>
       <td>${["pending","approved"].includes(w.status) ? `
+        <a class="btn-sm" style="display:inline-block;text-decoration:none" href="upi://pay?pa=${encodeURIComponent(w.upi_id)}&am=${Number(w.amount_inr).toFixed(2)}&cu=INR&tn=${encodeURIComponent("SK ADS withdrawal")}">💸 Pay ₹${Number(w.amount_inr).toFixed(2)}</a>
+        <button class="btn-sm" data-qr="${encodeURIComponent("upi://pay?pa="+w.upi_id+"&am="+Number(w.amount_inr).toFixed(2)+"&cu=INR&tn=SK ADS withdrawal")}">QR Code</button>
+        <button class="btn-sm" data-copy="${esc(w.upi_id)}">Copy UPI</button>
         <button class="btn-sm" data-act="approve" data-id="${w.id}">Approve</button>
         <button class="btn-sm" data-act="mark-paid" data-id="${w.id}">Mark Paid</button>
-        <button class="btn-sm" data-act="reject" data-id="${w.id}">Reject</button>` : ""}</td></tr>`).join("");
+        <button class="btn-sm" data-act="reject" data-id="${w.id}">Reject</button>
+        <div class="qr-slot"></div>` : ""}</td></tr>`).join("");
+  document.querySelectorAll("[data-qr]").forEach(b => b.onclick = () => {
+    const slot = b.parentElement.querySelector(".qr-slot");
+    slot.innerHTML = slot.innerHTML ? "" :
+      `<img alt="UPI QR" style="width:190px;height:190px;background:#fff;border-radius:12px;padding:8px;margin-top:8px" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${b.dataset.qr}">`;
+  });
+  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied ✅";
+  });
   document.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
     let body = {};
     if (b.dataset.act === "reject") {
