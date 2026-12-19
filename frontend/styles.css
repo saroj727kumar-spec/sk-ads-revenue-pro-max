@@ -43,3 +43,11 @@ input{width:100%;margin-top:6px;padding:13px;border-radius:12px;border:1px solid
 #bottom-nav button{flex:1;background:none;border:0;color:var(--muted);font-size:19px;padding:6px 0;border-radius:14px;cursor:pointer}
 #bottom-nav button span{display:block;font-size:11px;margin-top:2px}
 #bottom-nav button.active{color:var(--cyan);background:#00e5ff1a}
+
+.wheel-wrap{position:relative;width:230px;height:230px;margin:14px auto}
+.wheel-pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:26px;color:#ffd54d;z-index:2;text-shadow:0 2px 8px #000}
+#wheel{width:230px;height:230px;border-radius:50%;border:6px solid #ffd54d;box-shadow:0 0 34px rgba(255,213,77,.45),inset 0 0 30px rgba(0,0,0,.5);transition:transform 4.2s cubic-bezier(.12,.8,.08,1);position:relative;
+background:conic-gradient(#7c4dff 0 51.4deg,#00bcd4 51.4deg 102.8deg,#ff4081 102.8deg 154.2deg,#ff9800 154.2deg 205.6deg,#4caf50 205.6deg 257deg,#2196f3 257deg 308.4deg,#e91e63 308.4deg 360deg)}
+#wheel span{position:absolute;left:50%;top:50%;font-weight:800;color:#fff;text-shadow:0 1px 4px #000;font-size:15px;transform-origin:0 0}
+.progress{height:10px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:8px 0}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,#00e5ff,#7c4dff,#ff4081);border-radius:99px}

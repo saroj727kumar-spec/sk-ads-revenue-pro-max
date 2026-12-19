@@ -179,3 +179,74 @@ $("btn-withdraw").onclick = async () => {
     $("splash-msg").textContent = "Login failed: " + e.message + " — close and reopen the app.";
   }
 })();
+
+// ---------- Spin Wheel ----------
+const SPIN_SEGMENTS = [0, 2, 5, 10, 15, 20, 50];
+let wheelAngle = 0;
+(function drawWheel() {
+  const wheel = $("wheel"); if (!wheel) return;
+  const seg = 360 / SPIN_SEGMENTS.length;
+  SPIN_SEGMENTS.forEach((coins, i) => {
+    const label = document.createElement("span");
+    label.textContent = coins === 0 ? "😢 0" : coins + " 🪙";
+    label.style.transform = `rotate(${i * seg + seg / 2 - 90}deg) translate(72px) rotate(90deg) translate(-50%,-50%)`;
+    wheel.appendChild(label);
+  });
+  api("/api/spin").then(r => {
+    $("spin-note").textContent = `Win up to 50 coins! Spins left today: ${r.spins_left}/${r.daily_limit}`;
+  }).catch(() => {});
+})();
+$("btn-spin").onclick = async () => {
+  const btn = $("btn-spin"); btn.disabled = true;
+  $("spin-status").textContent = "Spinning…";
+  try {
+    const r = await api("/api/spin", { method: "POST", body: {} });
+    const idx = SPIN_SEGMENTS.indexOf(r.prize_coins);
+    const seg = 360 / SPIN_SEGMENTS.length;
+    const target = 360 - (idx * seg + seg / 2);
+    wheelAngle += 360 * 6 + ((target - (wheelAngle % 360) + 360) % 360);
+    $("wheel").style.transform = `rotate(${wheelAngle}deg)`;
+    setTimeout(() => {
+      $("spin-status").textContent = r.prize_coins > 0
+        ? `🎉 You won ${r.prize_coins} coins! Balance: ${fmt(r.balance)}`
+        : "😢 Better luck next spin!";
+      $("spin-note").textContent = `Win up to 50 coins! Spins left today: ${r.spins_left}/3`;
+      btn.disabled = r.spins_left <= 0;
+      loadDashboard().catch(() => {});
+    }, 4400);
+  } catch (e) {
+    $("spin-status").textContent = e.message;
+    btn.disabled = false;
+  }
+};
+
+// ---------- Referral Milestones ----------
+async function renderMilestones(r) {
+  const box = $("ref-milestones"); if (!box || !r.milestones) return;
+  box.innerHTML = r.milestones.map(ms => {
+    const done = Math.min(r.total_invited, ms.invites);
+    const pct = Math.round(done / ms.invites * 100);
+    const reached = r.total_invited >= ms.invites;
+    return `<div class="row" style="display:block">
+      <div style="display:flex;justify-content:space-between"><b>${ms.prize}</b>
+      <span>${done}/${ms.invites} invites</span></div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+      ${reached ? `<button class="btn-primary" data-claim="${ms.invites}">🏆 Claim Prize</button>`
+                : `<small>Invite ${ms.invites - r.total_invited} more friends to unlock</small>`}
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-claim]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const res = await api("/api/referrals/claim", { method: "POST",
+        body: { invites: parseInt(b.dataset.claim, 10) } });
+      $("ref-status").textContent = res.message;
+    } catch (e) { $("ref-status").textContent = e.message; b.disabled = false; }
+  });
+}
+const _loadReferrals = loadReferrals;
+loadReferrals = async function () {
+  await _loadReferrals();
+  const r = await api("/api/referrals");
+  renderMilestones(r);
+};

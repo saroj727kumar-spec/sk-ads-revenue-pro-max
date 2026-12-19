@@ -283,7 +283,8 @@ def referrals(authorization: str | None = Header(None)):
                  "qualified_at": r["qualified_at"].isoformat() if r["qualified_at"] else None}
                 for r in cur.fetchall()]
     link = f"https://t.me/{settings.BOT_USERNAME}?start=ref_{code}" if settings.BOT_USERNAME else None
-    return {"referral_code": code, "referral_link": link,
+    return {"milestones": MILESTONES,
+            "referral_code": code, "referral_link": link,
             "total_invited": int(s["total"]), "qualified": int(s["qualified"]),
             "earned_coins": int(s["earned"]), "history": rows}
 
@@ -414,6 +415,82 @@ def admin_login(body: AdminLogin, request: Request):
     if not a or not verify_password(body.password, a["password_hash"]):
         raise HTTPException(401, "Invalid admin credentials")
     return {"token": make_jwt({"sub": str(a["id"]), "role": "admin", "name": a["username"]})}
+
+
+# ---------- Spin Wheel + Referral Milestones ----------
+SPIN_PRIZES = [(0, 25), (2, 25), (5, 22), (10, 15), (15, 7), (20, 4), (50, 2)]  # coins, weight
+SPIN_DAILY_LIMIT = 3
+MILESTONES = [
+    {"invites": 30, "prize": "🎧 Premium Headphones"},
+    {"invites": 60, "prize": "📱 Infinix Note 50X 5G"},
+    {"invites": 120, "prize": "🍎 iPhone 17 Pro"},
+]
+
+def _spins_today(cur, user_id):
+    cur.execute("""select count(*) as n from transactions where user_id=%s and type='spin_wheel'
+        and (created_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date""",
+        (user_id,))
+    return int(cur.fetchone()["n"])
+
+@app.get("/api/spin")
+def spin_status(authorization: str | None = Header(None)):
+    p = current_user(authorization)
+    with tx() as cur:
+        used = _spins_today(cur, p["sub"])
+    return {"spins_left": max(0, SPIN_DAILY_LIMIT - used), "daily_limit": SPIN_DAILY_LIMIT,
+            "prizes": [c for c, _ in SPIN_PRIZES]}
+
+@app.post("/api/spin")
+def spin(authorization: str | None = Header(None)):
+    p = current_user(authorization); rate_limit("spin:" + p["sub"], 10)
+    import secrets as _secrets
+    with tx() as cur:
+        used = _spins_today(cur, p["sub"])
+        if used >= SPIN_DAILY_LIMIT:
+            raise HTTPException(429, "Daily spin limit reached. Come back tomorrow!")
+        total_w = sum(w for _, w in SPIN_PRIZES)
+        roll = _secrets.randbelow(total_w)
+        prize, acc = 0, 0
+        for coins, w in SPIN_PRIZES:
+            acc += w
+            if roll < acc:
+                prize = coins; break
+        if prize > 0:
+            bal = services.credit(cur, p["sub"], prize, "spin_wheel", note="Spin wheel prize")
+        else:
+            cur.execute("select available_coins from wallets where user_id=%s", (p["sub"],))
+            bal = cur.fetchone()["available_coins"]
+            cur.execute("""insert into transactions(user_id,type,amount_coins,balance_after,note)
+                values (%s,'spin_wheel',0,%s,'Spin wheel - better luck')""", (p["sub"], bal))
+        services.audit(cur, p["sub"], "spin_wheel", {"prize": prize})
+    return {"prize_coins": prize, "balance": bal,
+            "spins_left": max(0, SPIN_DAILY_LIMIT - used - 1)}
+
+class ClaimIn(BaseModel):
+    invites: int
+
+@app.post("/api/referrals/claim")
+def claim_milestone(body: ClaimIn, authorization: str | None = Header(None)):
+    p = current_user(authorization); rate_limit("claim:" + p["sub"], 5)
+    ms = next((x for x in MILESTONES if x["invites"] == body.invites), None)
+    if not ms: raise HTTPException(422, "Invalid milestone")
+    with tx() as cur:
+        cur.execute("select count(*) as n from referrals where referrer_id=%s", (p["sub"],))
+        invited = int(cur.fetchone()["n"])
+        if invited < ms["invites"]:
+            raise HTTPException(422, f"Invite {ms['invites']} friends first (you have {invited})")
+        cur.execute("""select count(*) as n from audit_logs where actor=%s and action='milestone_claim'
+            and details->>'invites'=%s""", (p["sub"], str(ms["invites"])))
+        if int(cur.fetchone()["n"]) > 0:
+            raise HTTPException(409, "Already claimed. Admin will contact you.")
+        cur.execute("select first_name, telegram_id from users where id=%s", (p["sub"],))
+        u = cur.fetchone()
+        services.audit(cur, p["sub"], "milestone_claim",
+                       {"invites": ms["invites"], "prize": ms["prize"]})
+    tg_notify(settings.ADMIN_TELEGRAM_ID,
+              f"🏆 Milestone claim!\nUser: {u['first_name']} (TG {u['telegram_id']})\n"
+              f"Invites: {invited}\nPrize: {ms['prize']}")
+    return {"ok": True, "message": "Claim received! Admin will contact you on Telegram."}
 
 @app.get("/api/admin/stats")
 def admin_stats(authorization: str | None = Header(None)):
