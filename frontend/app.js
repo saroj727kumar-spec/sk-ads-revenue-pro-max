@@ -47,6 +47,12 @@ function render() {
   $("p-name").textContent = dash.first_name || "SK User";
   $("p-id").textContent = "Telegram ID: " + dash.telegram_id + " • Code: " + dash.referral_code;
   $("p-avatar").textContent = (dash.first_name || "SK").slice(0, 2).toUpperCase();
+  const streak = dash.checkin_streak || 0;
+  $("streak-note").textContent = streak + (streak === 1 ? " Day" : " Days");
+  $("streak-circles").innerHTML = [1,2,3,4,5,6,7].map(n =>
+    `<span class="${n <= Math.min(streak, 7) ? "done" : ""}">${n}</span>`).join("");
+  $("home-bonus-note").textContent = dash.checked_in_today ? "Claimed ✅ Come tomorrow" : "Claim Now";
+  $("task-progress").style.width = Math.min(100, 10 + streak * 12) + "%";
 }
 async function refresh() { dash = await api("/api/dashboard"); render(); }
 
@@ -270,3 +276,10 @@ $("gate-check").onclick = async () => {
     }
   } catch (e) { $("gate-status").textContent = e.message; }
 };
+
+// Quick Access + menu rows navigate like bottom nav
+document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => {
+  const target = document.querySelector(`#bottom-nav button[data-tab="${el.dataset.go}"]`);
+  if (target) target.click();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});

@@ -59,6 +59,20 @@ def dashboard(cur, user_id) -> dict:
     d["referral_earnings_coins"] = int(cur.fetchone()["s"])
     cur.execute("""select type,amount_coins,balance_after,note,created_at from transactions
         where user_id=%s order by created_at desc limit 20""", (user_id,))
+    cur.execute("""select checkin_date from daily_checkins where user_id=%s
+        order by checkin_date desc limit 30""", (user_id,))
+    dates = [r["checkin_date"] for r in cur.fetchall()]
+    from datetime import date, timedelta
+    streak, expect = 0, date.today()
+    if dates and dates[0] == expect - timedelta(days=1):
+        expect = dates[0]
+    for dt in dates:
+        if dt == expect:
+            streak += 1; expect -= timedelta(days=1)
+        else:
+            break
+    d["checkin_streak"] = streak
+    d["checked_in_today"] = bool(dates and dates[0] == date.today())
     d["recent_transactions"] = [
         {**r, "created_at": r["created_at"].isoformat()} for r in cur.fetchall()]
     return d

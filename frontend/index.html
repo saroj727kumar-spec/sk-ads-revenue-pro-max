@@ -25,11 +25,55 @@
   </header>
 
   <section id="tab-home" class="tab active">
-    <div class="card hero">
-      <small>Available Coins</small>
-      <div class="big" id="d-available">0</div>
+    <div class="balance-card">
+      <small>YOUR BALANCE</small>
+      <div class="balance-row"><span class="coin-badge">🪙</span><span class="big" id="d-available">0</span><span class="money-bag">💰</span></div>
       <small id="d-inr">≈ ₹0 withdrawable</small>
     </div>
+
+    <button class="menu-row gold" data-go="earn">
+      <span class="menu-icon">🎁</span>
+      <span class="menu-text"><b>Daily Bonus</b><small id="home-bonus-note">Claim Now</small></span>
+      <span class="chev">›</span>
+    </button>
+    <button class="menu-row" data-go="earn">
+      <span class="menu-icon">▶️</span>
+      <span class="menu-text"><b>Watch Ads</b><small>For extra bonus coins</small></span>
+      <span class="chev">›</span>
+    </button>
+    <button class="menu-row" data-go="earn">
+      <span class="menu-icon">🚀</span>
+      <span class="menu-text"><b>More Earn</b><small>Spin wheel, check-in &amp; earn coins</small></span>
+      <span class="chev">›</span>
+    </button>
+
+    <div class="card">
+      <div class="row-head"><b>Daily Streak</b><span class="chev">›</span></div>
+      <small id="streak-note">0 Days</small>
+      <div class="streak" id="streak-circles"></div>
+    </div>
+
+    <button class="menu-row" data-go="earn">
+      <span class="menu-icon">☰</span>
+      <span class="menu-text"><b>Complete Tasks</b><small>Earn More Coins</small>
+      <span class="progress"><i id="task-progress" style="width:10%"></i></span></span>
+      <span class="chev">›</span>
+    </button>
+
+    <h3 class="section-title">Quick Access</h3>
+    <div class="quick">
+      <button data-go="earn"><span>☰</span>Tasks</button>
+      <button data-go="refer"><span>👥</span>Refer</button>
+      <button data-go="wallet"><span>👛</span>Withdraw</button>
+      <button data-go="profile"><span>👤</span>Profile</button>
+    </div>
+
+    <a class="menu-row channel-row" href="https://t.me/skadsrevenue" target="_blank">
+      <span class="menu-icon gold-icon">📢</span>
+      <span class="menu-text"><b class="gold-text">Join Official Channel</b></span>
+      <span class="chev">›</span>
+    </a>
+
     <div class="grid2">
       <div class="card"><small>Today's Earnings</small><b id="d-today">0</b></div>
       <div class="card"><small>Lifetime Earnings</small><b id="d-lifetime">0</b></div>
@@ -38,13 +82,14 @@
       <div class="card"><small>Pending</small><b id="d-pending">0</b></div>
       <div class="card"><small>Total Withdrawn</small><b id="d-withdrawn">0</b></div>
     </div>
-    <h3>Recent Transactions</h3>
+    <h3 class="section-title">Recent Transactions</h3>
     <div id="d-tx" class="list"></div>
   </section>
 
   <section id="tab-earn" class="tab">
+    <h2 class="page-title">☰ Tasks</h2>
     <div class="card hero">
-      <small>Rewarded Ads</small>
+      <small>▶️ Watch Ads</small>
       <div class="big" id="earn-reward">—</div>
       <small id="earn-note">Coins credit only after server-verified ad completion.</small>
       <button id="btn-watch" class="btn-primary">▶ Watch Ad &amp; Earn</button>
@@ -58,14 +103,36 @@
       <p id="spin-status" class="status"></p>
     </div>
     <div class="card">
-      <h3>📅 Daily Check-in</h3>
+      <h3>🎁 Daily Bonus</h3>
       <p id="checkin-note">Claim once per day.</p>
-      <button id="btn-checkin" class="btn-ghost">Claim Check-in</button>
+      <button id="btn-checkin" class="btn-primary">Claim Daily Bonus</button>
       <p id="checkin-status" class="status"></p>
     </div>
   </section>
 
+  <section id="tab-wallet" class="tab">
+    <h2 class="page-title">👛 Withdraw</h2>
+    <div class="balance-card">
+      <small>AVAILABLE BALANCE</small>
+      <div class="balance-row"><span class="coin-badge">🪙</span><span class="big" id="w-available">0</span></div>
+      <small id="w-inr"></small>
+    </div>
+    <div class="card">
+      <h3>💸 Withdraw via UPI</h3>
+      <p class="fine" id="w-rules"></p>
+      <label>Coins<input id="wd-coins" type="number" inputmode="numeric" placeholder="1000"></label>
+      <label>UPI ID<input id="wd-upi" type="text" placeholder="yourname@okhdfcbank" autocomplete="off"></label>
+      <button id="btn-withdraw" class="btn-primary">Request Withdrawal</button>
+      <p id="wd-status" class="status"></p>
+    </div>
+    <h3 class="section-title">Withdrawal History</h3>
+    <div id="w-history" class="list"></div>
+    <h3 class="section-title">All Transactions</h3>
+    <div id="w-tx" class="list"></div>
+  </section>
+
   <section id="tab-refer" class="tab">
+    <h2 class="page-title">👥 Refer &amp; Earn</h2>
     <div class="card hero">
       <small>Your Referral Link</small>
       <div class="ref-link" id="ref-link">Loading…</div>
@@ -78,38 +145,24 @@
       <div class="card"><small>Referral Coins Earned</small><b id="ref-earned">0</b></div>
       <div class="card"><small>Reward per Qualified Friend</small><b id="ref-reward">—</b></div>
     </div>
-    <h3>🏆 Invite Milestones — Big Prizes!</h3>
+    <h3 class="section-title">🏆 Invite Milestones — Big Prizes!</h3>
     <div id="ref-milestones" class="list"></div>
     <p class="fine">Reward credits only after your friend watches their first verified ad. Self-referrals are blocked.</p>
     <div id="ref-history" class="list"></div>
   </section>
 
-  <section id="tab-wallet" class="tab">
-    <div class="card hero">
-      <small>Available Balance</small>
-      <div class="big" id="w-available">0</div>
-      <small id="w-inr"></small>
-    </div>
-    <div class="card">
-      <h3>💸 Withdraw via UPI</h3>
-      <p class="fine" id="w-rules"></p>
-      <label>Coins<input id="wd-coins" type="number" inputmode="numeric" placeholder="1000"></label>
-      <label>UPI ID<input id="wd-upi" type="text" placeholder="yourname@okhdfcbank" autocomplete="off"></label>
-      <button id="btn-withdraw" class="btn-primary">Request Withdrawal</button>
-      <p id="wd-status" class="status"></p>
-    </div>
-    <h3>Withdrawal History</h3>
-    <div id="w-history" class="list"></div>
-    <h3>All Transactions</h3>
-    <div id="w-tx" class="list"></div>
-  </section>
-
   <section id="tab-profile" class="tab">
+    <h2 class="page-title">👤 Profile</h2>
     <div class="card center">
       <div class="avatar" id="p-avatar">SK</div>
       <h3 id="p-name">—</h3>
       <p class="fine" id="p-id"></p>
     </div>
+    <a class="menu-row channel-row" href="https://t.me/skadsrevenue" target="_blank">
+      <span class="menu-icon gold-icon">📢</span>
+      <span class="menu-text"><b class="gold-text">Join Official Channel</b></span>
+      <span class="chev">›</span>
+    </a>
     <div class="card">
       <p>🛡 Rewards credit only after verified ad completion.</p>
       <p>⚖️ Earnings depend on real ad revenue — no fixed income is promised.</p>
@@ -117,7 +170,7 @@
     </div>
   </section>
 
-    <div id="channel-gate" style="display:none;position:fixed;inset:0;z-index:99;background:rgba(5,8,25,.96);align-items:center;justify-content:center;padding:22px">
+  <div id="channel-gate" style="display:none;position:fixed;inset:0;z-index:99;background:rgba(5,8,25,.96);align-items:center;justify-content:center;padding:22px">
     <div class="card center" style="max-width:380px;width:100%">
       <div style="font-size:54px">📢</div>
       <h3>Join Our Channel First!</h3>
@@ -127,12 +180,13 @@
       <p id="gate-status" class="status"></p>
     </div>
   </div>
+
   <nav id="bottom-nav">
-    <button data-tab="home" class="active">🏠<span>Home</span></button>
-    <button data-tab="earn">▶️<span>Earn</span></button>
-    <button data-tab="refer">👥<span>Refer</span></button>
-    <button data-tab="wallet">👛<span>Wallet</span></button>
-    <button data-tab="profile">👤<span>Profile</span></button>
+    <button data-tab="home" class="active"><span class="nav-icon">🏠</span><span>Home</span></button>
+    <button data-tab="earn"><span class="nav-icon">☰</span><span>Tasks</span></button>
+    <button data-tab="wallet"><span class="nav-icon">👛</span><span>Withdraw</span></button>
+    <button data-tab="refer"><span class="nav-icon">👥</span><span>Refer</span></button>
+    <button data-tab="profile"><span class="nav-icon">👤</span><span>Profile</span></button>
   </nav>
 </main>
 <script src="config.js"></script>
