@@ -52,6 +52,7 @@ function render() {
   $("streak-circles").innerHTML = [1,2,3,4,5,6,7].map(n =>
     `<span class="${n <= Math.min(streak, 7) ? "done" : ""}">${n}</span>`).join("");
   $("home-bonus-note").textContent = dash.checked_in_today ? "Claimed ✅ Come tomorrow" : "Claim Now";
+  $("home-ads-note").textContent = "Aaj dekhe: " + fmt(dash.ads_watched_today || 0) + " ads • Total: " + fmt(dash.total_ads_watched) + " ads";
   $("task-progress").style.width = Math.min(100, 10 + streak * 12) + "%";
 }
 async function refresh() { dash = await api("/api/dashboard"); render(); }
@@ -282,3 +283,71 @@ $("gate-check").onclick = async () => {
 
 // Quick Access + menu rows navigate like bottom nav
 document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => goTab(el.dataset.go));
+
+// ---------- Home direct actions ----------
+$("home-bonus").onclick = async () => {
+  if (dash && dash.checked_in_today) {
+    $("home-bonus-note").textContent = "Claimed ✅ Come tomorrow"; return;
+  }
+  $("home-bonus-note").textContent = "Claiming…";
+  try {
+    const r = await api("/api/checkin", { method: "POST" });
+    $("home-bonus-note").textContent = "🎉 +" + fmt(r.coins) + " coins claimed!";
+    await refresh();
+  } catch (e) { $("home-bonus-note").textContent = e.message; }
+};
+$("home-watch").onclick = () => { goTab("earn"); watchAd(); };
+$("home-more").onclick = () => {
+  goTab("earn");
+  setTimeout(() => $("scratch-card").scrollIntoView({ behavior: "smooth" }), 120);
+};
+
+// ---------- Scratch Card ----------
+let scratchPrize = null, scratching = false;
+function paintScratchCover() {
+  const cv = $("scratch-canvas"), ctx = cv.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 280, 150);
+  grad.addColorStop(0, "#ffc107"); grad.addColorStop(1, "#ff8f00");
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 280, 150);
+  ctx.fillStyle = "#1a1200"; ctx.font = "900 24px system-ui";
+  ctx.textAlign = "center"; ctx.fillText("🎫 SCRATCH HERE", 140, 82);
+}
+paintScratchCover();
+$("btn-scratch").onclick = async () => {
+  const btn = $("btn-scratch"); btn.disabled = true;
+  $("scratch-status").textContent = "Card taiyaar ho raha hai… ungli se scratch karo!";
+  try {
+    const r = await api("/api/scratch", { method: "POST", body: {} });
+    scratchPrize = r.prize_coins;
+    $("scratch-prize").textContent = r.prize_coins > 0 ? "🪙 " + r.prize_coins : "😢 0";
+    paintScratchCover();
+    $("scratch-status").textContent = "👆 Upar wale gold hisse ko ungli se ghiso!";
+    setTimeout(() => {
+      $("scratch-canvas").getContext("2d").clearRect(0, 0, 280, 150);
+      $("scratch-status").textContent = r.prize_coins > 0
+        ? "🎉 " + r.prize_coins + " coins jeete! Balance: " + fmt(r.balance)
+        : "😢 Is baar kuch nahi. Kal phir try karo!";
+      refresh().catch(() => {});
+    }, 6000);
+  } catch (e) {
+    $("scratch-status").textContent = e.message;
+    btn.disabled = false;
+  }
+};
+(function scratchTouch() {
+  const cv = $("scratch-canvas");
+  const erase = (e) => {
+    if (scratchPrize === null) return;
+    const rect = cv.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    const x = (t.clientX - rect.left) * (280 / rect.width);
+    const y = (t.clientY - rect.top) * (150 / rect.height);
+    const ctx = cv.getContext("2d");
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI * 2); ctx.fill();
+  };
+  cv.addEventListener("touchmove", (e) => { e.preventDefault(); erase(e); }, { passive: false });
+  cv.addEventListener("mousemove", (e) => { if (e.buttons) erase(e); });
+  cv.addEventListener("touchstart", erase, { passive: true });
+})();

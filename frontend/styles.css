@@ -101,3 +101,7 @@ input:focus{border-color:var(--gold)}
 @keyframes coinFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(5deg)}}
 .menu-row.gold{animation:goldGlow 2.4s ease-in-out infinite}
 @keyframes goldGlow{0%,100%{box-shadow:0 6px 0 #b25f00,0 14px 28px rgba(255,143,0,.3)}50%{box-shadow:0 6px 0 #b25f00,0 18px 40px rgba(255,179,0,.55)}}
+
+#scratch-box{position:relative;width:280px;height:150px;margin:14px auto;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#16233f,#0c1529);border:2px dashed var(--line)}
+#scratch-prize{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:var(--gold)}
+#scratch-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}

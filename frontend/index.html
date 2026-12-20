@@ -31,19 +31,19 @@
       <small id="d-inr">≈ ₹0 withdrawable</small>
     </div>
 
-    <button class="menu-row gold" data-go="earn">
+    <button class="menu-row gold" id="home-bonus">
       <span class="menu-icon">🎁</span>
       <span class="menu-text"><b>Daily Bonus</b><small id="home-bonus-note">Claim Now</small></span>
       <span class="chev">›</span>
     </button>
-    <button class="menu-row" data-go="earn">
+    <button class="menu-row" id="home-watch">
       <span class="menu-icon">▶️</span>
-      <span class="menu-text"><b>Watch Ads</b><small>For extra bonus coins</small></span>
+      <span class="menu-text"><b>Watch Ads</b><small id="home-ads-note">For extra bonus coins</small></span>
       <span class="chev">›</span>
     </button>
-    <button class="menu-row" data-go="earn">
+    <button class="menu-row" id="home-more">
       <span class="menu-icon">🚀</span>
-      <span class="menu-text"><b>More Earn</b><small>Spin wheel, check-in &amp; earn coins</small></span>
+      <span class="menu-text"><b>More Earn</b><small>Scratch card &amp; earn coins</small></span>
       <span class="chev">›</span>
     </button>
 
@@ -91,6 +91,13 @@
       <p id="spin-note">Win up to 50 coins!</p>
       <button id="btn-spin" class="btn-primary">🎡 Spin Now</button>
       <p id="spin-status" class="status"></p>
+    </div>
+    <div class="card center" id="scratch-card">
+      <h3>🎫 Scratch Card</h3>
+      <p class="fine">Roz 1 scratch card — 50 coins tak jeeto!</p>
+      <div id="scratch-box"><div id="scratch-prize">?</div><canvas id="scratch-canvas" width="280" height="150"></canvas></div>
+      <button id="btn-scratch" class="btn-primary">🎫 Scratch Karo</button>
+      <p id="scratch-status" class="status"></p>
     </div>
     <div class="card">
       <h3>🎁 Daily Bonus</h3>

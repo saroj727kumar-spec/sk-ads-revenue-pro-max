@@ -546,6 +546,31 @@ def admin_broadcast(body: BroadcastIn, authorization: str | None = Header(None))
             failed += 1
     return {"ok": True, "sent": sent, "failed": failed, "total_users": len(ids)}
 
+
+@app.post("/api/scratch")
+def scratch(authorization: str | None = Header(None)):
+    p = current_user(authorization); rate_limit("scratch:" + p["sub"], 10)
+    import secrets as _secrets
+    with tx() as cur:
+        cur.execute("""select count(*) as n from transactions where user_id=%s and type='scratch_card'
+            and (created_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date""",
+            (p["sub"],))
+        if int(cur.fetchone()["n"]) >= 1:
+            raise HTTPException(429, "Aaj ka scratch card ho gaya. Kal phir aana!")
+        prizes = [(0,30),(5,30),(10,22),(20,12),(50,6)]
+        roll = _secrets.randbelow(sum(w for _,w in prizes)); prize=0; acc=0
+        for coins,w in prizes:
+            acc+=w
+            if roll<acc: prize=coins; break
+        if prize>0:
+            bal = services.credit(cur, p["sub"], prize, "scratch_card", note="Scratch card prize")
+        else:
+            cur.execute("select available_coins from wallets where user_id=%s",(p["sub"],))
+            bal = cur.fetchone()["available_coins"]
+            cur.execute("""insert into transactions(user_id,type,amount_coins,balance_after,note)
+                values (%s,'scratch_card',0,%s,'Scratch card - better luck')""",(p["sub"],bal))
+    return {"prize_coins": prize, "balance": bal}
+
 @app.get("/api/admin/stats")
 def admin_stats(authorization: str | None = Header(None)):
     current_admin(authorization)

@@ -54,6 +54,10 @@ def dashboard(cur, user_id) -> dict:
     d["today_earnings_coins"] = int(cur.fetchone()["today"])
     cur.execute("select count(*) c from ad_events where user_id=%s and status='credited'", (user_id,))
     d["total_ads_watched"] = int(cur.fetchone()["c"])
+    cur.execute("""select count(*) c from ad_events where user_id=%s and status='credited'
+        and (created_at at time zone 'Asia/Kolkata')::date =
+            (now() at time zone 'Asia/Kolkata')::date""", (user_id,))
+    d["ads_watched_today"] = int(cur.fetchone()["c"])
     cur.execute("""select coalesce(sum(amount_coins),0) s from transactions
         where user_id=%s and type='referral_reward'""", (user_id,))
     d["referral_earnings_coins"] = int(cur.fetchone()["s"])
