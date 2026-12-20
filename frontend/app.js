@@ -133,15 +133,18 @@ async function loadWallet() {
   $("w-tx").innerHTML = txRows(txs);
 }
 
-document.querySelectorAll("#bottom-nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#bottom-nav button").forEach(x => x.classList.remove("active"));
+function goTab(name) {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
-  b.classList.add("active");
-  $("tab-" + b.dataset.tab).classList.add("active");
-  if (b.dataset.tab === "refer") loadReferrals().catch(e => $("ref-status").textContent = e.message);
-  if (b.dataset.tab === "wallet") loadWallet().catch(e => $("wd-status").textContent = e.message);
-  if (b.dataset.tab === "home") refresh().catch(() => {});
-});
+  document.querySelectorAll("#bottom-nav button").forEach(x =>
+    x.classList.toggle("active", x.dataset.tab === name));
+  const page = $("tab-" + name);
+  if (page) { void page.offsetWidth; page.classList.add("active"); }
+  window.scrollTo({ top: 0 });
+  if (name === "refer") loadReferrals().catch(e => $("ref-status").textContent = e.message);
+  if (name === "wallet") loadWallet().catch(e => $("wd-status").textContent = e.message);
+  if (name === "home") refresh().catch(() => {});
+}
+document.querySelectorAll("#bottom-nav button").forEach(b => b.onclick = () => goTab(b.dataset.tab));
 $("btn-watch").onclick = watchAd;
 $("btn-checkin").onclick = async () => {
   try {
@@ -278,8 +281,4 @@ $("gate-check").onclick = async () => {
 };
 
 // Quick Access + menu rows navigate like bottom nav
-document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => {
-  const target = document.querySelector(`#bottom-nav button[data-tab="${el.dataset.go}"]`);
-  if (target) target.click();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
+document.querySelectorAll("[data-go]").forEach(el => el.onclick = () => goTab(el.dataset.go));
