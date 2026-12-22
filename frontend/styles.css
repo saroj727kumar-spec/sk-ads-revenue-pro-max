@@ -105,3 +105,15 @@ input:focus{border-color:var(--gold)}
 #scratch-box{position:relative;width:280px;height:150px;margin:14px auto;border-radius:20px;overflow:hidden;background:linear-gradient(135deg,#16233f,#0c1529);border:2px dashed var(--line)}
 #scratch-prize{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:900;color:var(--gold)}
 #scratch-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+
+/* Sab button 3D style */
+button{transform:translateY(0);transition:transform .08s,box-shadow .08s,filter .15s}
+.quick button{box-shadow:0 6px 0 rgba(0,0,0,.65),0 14px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
+.menu-row{box-shadow:0 7px 0 rgba(0,0,0,.65),0 16px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1)}
+.menu-row:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.65)}
+#bottom-nav button{box-shadow:0 4px 0 rgba(0,0,0,.5);margin:0 3px;background:linear-gradient(180deg,#141f38,#0b1327)}
+#bottom-nav button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.5)}
+#bottom-nav button.active{background:linear-gradient(180deg,#ffc107,#ff8f00);color:#1a1200;box-shadow:0 5px 0 #b25f00,0 10px 22px rgba(255,143,0,.45)}
+#popup-card{animation:popupPop .45s cubic-bezier(.2,1.5,.3,1) both;border:2px solid var(--gold);box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 44px rgba(255,179,0,.35)}
+@keyframes popupPop{0%{transform:scale(.5) translateY(40px);opacity:0}100%{transform:scale(1);opacity:1}}
+#popup-icon{animation:coinFloat 1.6s ease-in-out infinite}

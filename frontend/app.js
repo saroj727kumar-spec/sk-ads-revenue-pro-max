@@ -151,6 +151,7 @@ $("btn-checkin").onclick = async () => {
   try {
     const r = await api("/api/checkin", { method: "POST" });
     $("checkin-status").textContent = "✅ +" + fmt(r.coins) + " coins claimed.";
+    showPopup("🎁", "Daily Bonus Mila!", "+" + fmt(r.coins) + " coins tumhare balance me jud gaye. Kal phir aana!");
     await refresh();
   } catch (e) { $("checkin-status").textContent = e.message; }
 };
@@ -229,7 +230,7 @@ $("btn-spin").onclick = async () => {
         ? `🎉 You won ${r.prize_coins} coins! Balance: ${fmt(r.balance)}`
         : "😢 Better luck next spin!";
       $("spin-note").textContent = `Win up to 50 coins! Spins left today: ${r.spins_left}/3`;
-      loadDashboard().catch(() => {});
+      refresh().catch(() => {});
       btn.disabled = r.spins_left <= 0;
     }, 4400);
   } catch (e) {
@@ -293,8 +294,12 @@ $("home-bonus").onclick = async () => {
   try {
     const r = await api("/api/checkin", { method: "POST" });
     $("home-bonus-note").textContent = "🎉 +" + fmt(r.coins) + " coins claimed!";
+    showPopup("🎁", "Daily Bonus Mila!", "+" + fmt(r.coins) + " coins tumhare balance me jud gaye. Kal phir aana!");
     await refresh();
-  } catch (e) { $("home-bonus-note").textContent = e.message; }
+  } catch (e) {
+    $("home-bonus-note").textContent = e.message;
+    showPopup("⏰", "Aaj ka bonus ho gaya", "Aaj ka Daily Bonus pehle hi claim ho chuka hai. Kal phir milega!");
+  }
 };
 $("home-watch").onclick = () => { goTab("earn"); watchAd(); };
 $("home-more").onclick = () => {
@@ -328,10 +333,13 @@ $("btn-scratch").onclick = async () => {
       $("scratch-status").textContent = r.prize_coins > 0
         ? "🎉 " + r.prize_coins + " coins jeete! Balance: " + fmt(r.balance)
         : "😢 Is baar kuch nahi. Kal phir try karo!";
+      if (r.prize_coins > 0) showPopup("🎫", "Scratch Card Jeeta!", "+" + r.prize_coins + " coins mile! Balance: " + fmt(r.balance) + " coins.");
+      else showPopup("😢", "Is baar kuch nahi", "Scratch card me is baar coins nahi mile. Kal naya card milega!");
       refresh().catch(() => {});
     }, 6000);
   } catch (e) {
     $("scratch-status").textContent = e.message;
+    showPopup("⏰", "Aaj ka card ho gaya", e.message);
     btn.disabled = false;
   }
 };
@@ -351,3 +359,15 @@ $("btn-scratch").onclick = async () => {
   cv.addEventListener("mousemove", (e) => { if (e.buttons) erase(e); });
   cv.addEventListener("touchstart", erase, { passive: true });
 })();
+
+// ---------- Popup ----------
+function showPopup(icon, title, msg) {
+  $("popup-icon").textContent = icon;
+  $("popup-title").textContent = title;
+  $("popup-msg").textContent = msg;
+  const card = $("popup-card");
+  card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+  $("popup").style.display = "flex";
+}
+$("popup-ok").onclick = () => { $("popup").style.display = "none"; };
+$("popup").onclick = (e) => { if (e.target === $("popup")) $("popup").style.display = "none"; };
