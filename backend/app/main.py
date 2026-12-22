@@ -306,7 +306,7 @@ def list_withdrawals(authorization: str | None = Header(None)):
 def create_withdrawal(body: WithdrawIn, authorization: str | None = Header(None)):
     p = current_user(authorization); rate_limit("wd:" + p["sub"], 5)
     upi = body.upi_id.strip()
-    if not valid_upi(upi): raise HTTPException(422, "Enter a valid UPI ID like name@okhdfcbank")
+    if not valid_upi(upi): raise HTTPException(422, "❌ Fake/galat UPI ID! Apni asli UPI ID daalo, jaise apna-mobile-number@paytm ya naam@okhdfcbank. Request nahi bheji gayi.")
     with tx() as cur:
         cfg = services.get_settings(cur)
         if body.coins < int(cfg["min_withdraw_coins"]):

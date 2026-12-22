@@ -67,4 +67,36 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 UPI_RE = re.compile(r"^[a-zA-Z0-9.\-_]{2,64}@[a-zA-Z]{2,32}$")
-def valid_upi(upi: str) -> bool: return bool(UPI_RE.match((upi or "").strip()))
+UPI_HANDLES = {
+    "okhdfcbank","okicici","okaxis","oksbi","okbizaxis","okhdfc","ybl","ibl","axl",
+    "paytm","pthdfc","ptsbi","ptaxis","ptyes","payzapp","upi","sbi","hdfcbank",
+    "icici","axisbank","kotak","yesbank","indus","federal","rbl","idfcfirst",
+    "barodampay","cbin","unionbank","pnb","canarabank","idbi","boi","centralbank",
+    "mahb","dbs","hsbc","citi","scb","jio","airtel","freecharge","amazonpay",
+    "gpay","phonepe","bhim","naviaxis","yespay","icicihdfc","sib","kvb","tmb",
+    "dcb","equitas","ujjivan","aubank","bandhan","karnataka","saraswat","apgvb",
+}
+FAKE_WORDS = ("test","fake","dummy","demo","example","sample","abcd","xyz","qwerty",
+              "admin","user123","name","yourname","upiid","mobilenumber")
+
+def valid_upi(upi: str) -> bool:
+    u = (upi or "").strip().lower()
+    if not UPI_RE.match(u):
+        return False
+    local, handle = u.split("@", 1)
+    if handle not in UPI_HANDLES:
+        return False
+    if len(local) < 3 or local.startswith(".") or local.endswith(".") or ".." in local:
+        return False
+    if any(w in local for w in FAKE_WORDS):
+        return False
+    digits = "".join(ch for ch in local if ch.isdigit())
+    if digits and len(set(digits)) == 1 and len(digits) >= 6:
+        return False  # 9999999999 style
+    if local in ("1234567890","9876543210","0123456789"):
+        return False
+    if local.isdigit() and len(local) != 10:
+        return False  # mobile-number UPI must be 10 digits
+    if local.isdigit() and local[0] not in "6789":
+        return False  # Indian mobile starts 6-9
+    return True
