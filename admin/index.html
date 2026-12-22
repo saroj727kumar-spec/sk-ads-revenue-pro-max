@@ -3,52 +3,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SK ADS — Admin Panel</title>
 <style>
-:root{--bg:#050816;--card:#0d1330cc;--line:#ffffff1f;--text:#eef2ff;--muted:#9aa7d0;--cyan:#22d3ee;--blue:#3b82f6;--purple:#8b5cf6;--green:#34d399;--red:#fb7185}
+:root{--bg:#070b18;--card:#111827;--card2:#0d1424;--gold:#ffb300;--gold2:#ff8f00;--text:#f5f7ff;--muted:#94a3b8;--line:rgba(255,179,0,.2);--red:#fb7185;--green:#34d399}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
-background:radial-gradient(900px 500px at 85% -10%,#312e81 0,transparent 60%),radial-gradient(700px 420px at -10% 10%,#0e3a5c 0,transparent 55%),var(--bg);min-height:100vh}
-main{max-width:980px;margin:0 auto;padding:18px 14px 48px}
-header{display:flex;align-items:center;gap:12px;padding:8px 2px 18px}
-.logo{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;
-background:conic-gradient(from 210deg,var(--purple),var(--blue),var(--cyan),var(--purple));box-shadow:0 0 22px #3b82f655}
-.brand{font-size:22px;font-weight:800;letter-spacing:.5px}.brand span{color:var(--cyan)}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);min-height:100vh;
+background:radial-gradient(850px 450px at 85% -10%,rgba(255,143,0,.16),transparent),radial-gradient(700px 450px at -10% 15%,rgba(41,121,255,.12),transparent),var(--bg)}
+main{max-width:980px;margin:0 auto;padding:16px 14px 56px}
+header{display:flex;align-items:center;gap:12px;padding:6px 2px 18px;position:sticky;top:0;z-index:40;background:rgba(7,11,24,.92);backdrop-filter:blur(12px)}
+#btn-menu{width:48px;height:48px;flex:0 0 48px;border-radius:16px;border:1px solid var(--line);cursor:pointer;font-size:22px;color:var(--gold);
+background:linear-gradient(180deg,#1d2b47,#111c31);box-shadow:0 5px 0 #060b18,0 10px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .08s,box-shadow .08s}
+#btn-menu:active{transform:translateY(4px);box-shadow:0 1px 0 #060b18}
+.logo{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:16px;color:#1a1200;
+background:linear-gradient(135deg,#ffc107,#ff8f00);box-shadow:0 0 26px rgba(255,179,0,.5),0 5px 0 #b25f00}
+.brand{font-size:21px;font-weight:900;letter-spacing:.5px}.brand span{color:var(--gold)}
 .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;backdrop-filter:blur(10px);box-shadow:0 10px 30px #00000055}
-h3{margin:26px 4px 4px;font-size:16px;letter-spacing:.3px}
-h3 small{color:var(--muted);font-weight:500;font-size:12px}
-label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 0;text-transform:capitalize}
-input,select{width:100%;margin-top:6px;padding:13px 14px;border-radius:12px;background:#070c24;color:var(--text);
-border:1px solid var(--line);font-size:15px;outline:none}
-input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #22d3ee33}
-.btn-primary{width:100%;margin-top:18px;padding:14px;border:0;border-radius:14px;font-size:15.5px;font-weight:700;color:#fff;cursor:pointer;
-background:linear-gradient(90deg,var(--blue),var(--purple));box-shadow:0 8px 22px #3b82f655}
-.btn-primary:active{transform:scale(.99)}
-.btn-ghost{margin-top:14px;padding:11px 16px;border-radius:12px;border:1px solid var(--cyan);background:none;color:var(--cyan);font-weight:600;cursor:pointer}
-.btn-sm{padding:8px 12px;border-radius:10px;border:1px solid var(--cyan);background:#22d3ee14;color:var(--cyan);cursor:pointer;margin:2px;font-weight:600;font-size:12.5px}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+h3{margin:8px 4px 10px;font-size:19px}
+h3 small{color:var(--muted);font-weight:500;font-size:12.5px}
+label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 0;text-transform:capitalize;font-weight:600}
+input,select,textarea{width:100%;margin-top:6px;padding:13px 14px;border-radius:14px;background:#0a1120;color:var(--text);border:1px solid rgba(255,255,255,.14);font-size:15px;outline:none;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,179,0,.2)}
+button{transform:translateY(0);transition:transform .08s,box-shadow .08s,filter .15s}
+.btn-primary{width:100%;margin-top:18px;padding:16px;border:0;border-radius:18px;font-size:16px;font-weight:900;color:#1a1200;cursor:pointer;
+background:linear-gradient(180deg,#ffc107,#ff8f00);box-shadow:0 7px 0 #b25f00,0 16px 30px rgba(255,143,0,.4),inset 0 1px 0 rgba(255,255,255,.65)}
+.btn-primary:active{transform:translateY(5px);box-shadow:0 2px 0 #b25f00}
+.btn-ghost{margin-top:14px;padding:13px 18px;border-radius:16px;border:1px solid var(--line);cursor:pointer;font-weight:800;color:var(--gold);
+background:linear-gradient(180deg,#1d2b47,#111c31);box-shadow:0 6px 0 #060b18,0 12px 22px rgba(0,0,0,.4)}
+.btn-ghost:active{transform:translateY(4px);box-shadow:0 2px 0 #060b18}
+.btn-sm{padding:10px 14px;border-radius:14px;border:1px solid var(--line);cursor:pointer;margin:3px;font-weight:800;font-size:13px;color:var(--gold);text-decoration:none;display:inline-block;
+background:linear-gradient(180deg,#1d2b47,#111c31);box-shadow:0 5px 0 #060b18,0 10px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn-sm:active{transform:translateY(4px);box-shadow:0 1px 0 #060b18}
 .status{min-height:18px;color:var(--red);font-size:13.5px;margin:12px 2px 0}
+.fine{color:var(--muted);font-size:13.5px;line-height:1.55}
 .hidden{display:none!important}
 #stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:6px}
-#stats .card{margin:0;padding:16px;background:linear-gradient(150deg,#1e1b4b,#0d1330 65%)}
-#stats small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
-#stats b{display:block;font-size:26px;margin-top:6px;color:#fff}
+#stats .card{margin:0;padding:17px;background:linear-gradient(150deg,#1a2745,#0d1424 68%);border:1px solid var(--line)}
+#stats small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+#stats b{display:block;font-size:27px;margin-top:7px;color:var(--gold)}
 #settings-form{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 #settings-form .btn-primary,#settings-form .status{grid-column:1/-1}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .row small{display:block;color:var(--muted);margin-top:3px}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
-td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+td,th{padding:11px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;vertical-align:top;white-space:nowrap}
 th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
-@media(max-width:560px){#stats{grid-template-columns:1fr 1fr}#settings-form{grid-template-columns:1fr 1fr}.brand{font-size:19px}main{padding:14px 10px 40px}}
-
-.btn-primary,.btn-sm{border:none;cursor:pointer;transform:translateY(0);transition:transform .08s,box-shadow .08s,filter .15s}
-.btn-primary{background:linear-gradient(180deg,#8e6bff,#6a3df0 55%,#5326d6)!important;color:#fff!important;font-weight:800;box-shadow:0 6px 0 #3a169e,0 12px 24px rgba(106,61,240,.45),inset 0 1px 0 rgba(255,255,255,.45)}
-.btn-primary:active{transform:translateY(5px);box-shadow:0 1px 0 #3a169e}
-.btn-sm{background:linear-gradient(180deg,#1d3a5f,#12263f)!important;color:#7dd7ff!important;font-weight:700;border-radius:12px;box-shadow:0 4px 0 #081626,0 8px 16px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.18);border:1px solid rgba(125,215,255,.35)!important}
-.btn-sm:active{transform:translateY(3px);box-shadow:0 1px 0 #081626}
+/* Side menu drawer */
+#drawer-bg{display:none;position:fixed;inset:0;z-index:80;background:rgba(3,6,18,.72);backdrop-filter:blur(3px)}
+#drawer{position:fixed;top:0;left:0;bottom:0;z-index:90;width:min(300px,84vw);padding:20px 16px;overflow-y:auto;
+background:linear-gradient(180deg,#101a30,#0a1120);border-right:1px solid var(--line);box-shadow:24px 0 60px rgba(0,0,0,.55);
+transform:translateX(-105%);transition:transform .34s cubic-bezier(.2,.9,.25,1)}
+#drawer.open{transform:none}
+#drawer .drawer-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.menu-item{display:flex;align-items:center;gap:13px;width:100%;text-align:left;margin-bottom:11px;padding:15px 16px;border-radius:18px;cursor:pointer;
+border:1px solid rgba(255,255,255,.08);color:var(--text);font-size:15.5px;font-weight:800;
+background:linear-gradient(180deg,#16233f,#0d1628);box-shadow:0 6px 0 rgba(0,0,0,.6),0 13px 24px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.1)}
+.menu-item:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.6)}
+.menu-item.active{background:linear-gradient(180deg,#ffc107,#ff8f00);color:#1a1200;border:none;box-shadow:0 6px 0 #b25f00,0 14px 28px rgba(255,143,0,.42)}
+.menu-item .mi{font-size:21px}
+.admin-page{display:none!important}
+.admin-page.active{display:block!important;animation:pageIn .38s cubic-bezier(.2,.9,.25,1)}
+@keyframes pageIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@media(max-width:560px){#stats{grid-template-columns:1fr 1fr}.brand{font-size:18px}main{padding:12px 10px 44px}}
 </style></head><body><main>
-<header><div class="logo">SK</div><div><div class="brand">SK <span>ADS</span> ADMIN</div>
-<div class="sub">Revenue Pro Max • Control Panel</div></div></header>
+<header>
+  <button id="btn-menu" aria-label="Menu">☰</button>
+  <div class="logo">SK</div>
+  <div><div class="brand">SK <span>ADS</span> ADMIN</div>
+  <div class="sub">Revenue Pro Max • Control Panel</div></div>
+</header>
+
+<div id="drawer-bg"></div>
+<aside id="drawer">
+  <div class="drawer-head"><div class="logo">SK</div>
+    <div><div class="brand">SK <span>ADS</span></div><div class="sub">Admin Menu</div></div>
+  </div>
+  <button class="menu-item active" data-page="dashboard"><span class="mi">📊</span>Dashboard</button>
+  <button class="menu-item" data-page="settings"><span class="mi">⚙️</span>Reward Settings</button>
+  <button class="menu-item" data-page="providers"><span class="mi">📺</span>Ad Providers</button>
+  <button class="menu-item" data-page="withdrawals"><span class="mi">💸</span>Withdrawal Queue</button>
+  <button class="menu-item" data-page="users"><span class="mi">👥</span>Users</button>
+  <button class="menu-item" data-page="broadcast"><span class="mi">📢</span>Broadcast Message</button>
+  <button class="menu-item" data-page="history"><span class="mi">📜</span>History</button>
+</aside>
 
 <div id="login" class="card">
   <h3 style="margin-top:0">🔐 Admin Login</h3>
@@ -60,25 +96,39 @@ th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.
 </div>
 
 <div id="panel" class="hidden">
-  <h3>📊 Dashboard</h3>
-  <div id="stats"></div>
-  <h3>⚙️ Reward Settings <small>(coins / limits — yahan se control karo)</small></h3>
-  <div class="card" id="settings-form"></div>
-  <h3>📺 Ad Providers</h3><div class="card" id="providers"></div>
-  <h3>💸 Withdrawal Queue <small>(user ki paisa request yahan aayegi)</small></h3>
-  <div class="card"><div class="table-wrap"><table id="wd-table"></table></div>
-  <button class="btn-ghost" id="btn-export">⬇ Export Withdrawals CSV</button></div>
-  <h3>👥 Users</h3>
-  <div class="card"><div class="table-wrap"><table id="users-table"></table></div></div>
-  <h3>📢 Broadcast Message</h3>
-  <div class="card">
-    <p class="fine">Ye message app ke sab users ke Telegram par jayega. Hafte me 2-3 baar hi bhejo.</p>
-    <textarea id="bc-msg" rows="4" maxlength="2000" style="width:100%" placeholder="🎉 Aaj spin wheel par double prize! Jaldi app kholo!"></textarea>
-    <button id="btn-broadcast" class="btn-primary">📢 Sab Users Ko Bhejo</button>
-    <p id="bc-status" class="status"></p>
-  </div>
-  <h3>📜 Audit Logs</h3>
-  <div class="card"><div class="table-wrap"><table id="audit-table"></table></div></div>
+  <section class="admin-page active" id="page-dashboard">
+    <h3>📊 Dashboard <small>(earning aur users yahan)</small></h3>
+    <div id="stats"></div>
+  </section>
+  <section class="admin-page" id="page-settings">
+    <h3>⚙️ Reward Settings <small>(coins / limits — yahan se control karo)</small></h3>
+    <div class="card" id="settings-form"></div>
+  </section>
+  <section class="admin-page" id="page-providers">
+    <h3>📺 Ad Providers</h3><div class="card" id="providers"></div>
+  </section>
+  <section class="admin-page" id="page-withdrawals">
+    <h3>💸 Withdrawal Queue <small>(user ki paisa request yahan aayegi)</small></h3>
+    <div class="card"><div class="table-wrap"><table id="wd-table"></table></div>
+    <button class="btn-ghost" id="btn-export">⬇ Export Withdrawals CSV</button></div>
+  </section>
+  <section class="admin-page" id="page-users">
+    <h3>👥 Users</h3>
+    <div class="card"><div class="table-wrap"><table id="users-table"></table></div></div>
+  </section>
+  <section class="admin-page" id="page-broadcast">
+    <h3>📢 Broadcast Message</h3>
+    <div class="card">
+      <p class="fine">Ye message app ke sab users ke Telegram par jayega. Hafte me 2-3 baar hi bhejo.</p>
+      <textarea id="bc-msg" rows="4" maxlength="2000" placeholder="🎉 Aaj spin wheel par double prize! Jaldi app kholo!"></textarea>
+      <button id="btn-broadcast" class="btn-primary">📢 Sab Users Ko Bhejo</button>
+      <p id="bc-status" class="status"></p>
+    </div>
+  </section>
+  <section class="admin-page" id="page-history">
+    <h3>📜 History <small>(sab activity ka record)</small></h3>
+    <div class="card"><div class="table-wrap"><table id="audit-table"></table></div></div>
+  </section>
 </div>
 </main>
 <script src="admin.js"></script>

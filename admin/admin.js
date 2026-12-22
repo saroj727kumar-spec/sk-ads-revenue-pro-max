@@ -130,3 +130,19 @@ $("btn-broadcast").onclick = async () => {
   } catch (e) { $("bc-status").textContent = e.message; }
   btn.disabled = false;
 };
+
+// ---------- Side menu ----------
+function openDrawer(open) {
+  $("drawer").classList.toggle("open", open);
+  $("drawer-bg").style.display = open ? "block" : "none";
+}
+$("btn-menu").onclick = () => openDrawer(true);
+$("drawer-bg").onclick = () => openDrawer(false);
+document.querySelectorAll(".menu-item").forEach(item => item.onclick = () => {
+  document.querySelectorAll(".menu-item").forEach(x =>
+    x.classList.toggle("active", x === item));
+  document.querySelectorAll(".admin-page").forEach(p =>
+    p.classList.toggle("active", p.id === "page-" + item.dataset.page));
+  openDrawer(false);
+  window.scrollTo({ top: 0 });
+});
