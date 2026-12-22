@@ -76,6 +76,15 @@ def tg_notify(chat_id, text):
     except Exception:
         log.exception("tg_notify failed")
 
+def _user_tg(user_id):
+    try:
+        with tx() as cur:
+            cur.execute("select telegram_id from users where id=%s", (user_id,))
+            r = cur.fetchone()
+            return r["telegram_id"] if r else None
+    except Exception:
+        return None
+
 @app.get("/health")
 def health():  # must not need DB
     return {"ok": True, "service": "sk-ads-revenue-pro-max",
@@ -333,7 +342,7 @@ def create_withdrawal(body: WithdrawIn, authorization: str | None = Header(None)
         name = cur.fetchone()["first_name"] or "SK Ads User"
     status, note = "pending", "Request received. Admin will process it manually."
     tg_notify(settings.ADMIN_TELEGRAM_ID,
-              f"💸 New withdrawal request!\nUser: {name}\nAmount: ₹{amount_inr} ({body.coins} coins)\nUPI: {upi}\nAdmin Panel: https://sk-ads-admin.onrender.com")
+              f"🔔💸 PAYMENT REQUEST AAYA HAI!\n\nUser: {name}\nAmount: ₹{amount_inr} ({body.coins} coins)\nUPI: {upi}\n\nJaldi Admin Panel kholke pay karo:\nhttps://sk-ads-admin.onrender.com")
     if method == "razorpayx":
         try:
             payout = create_upi_payout(name=name, upi_id=upi,
@@ -685,6 +694,8 @@ def admin_approve(wd_id: str, authorization: str | None = Header(None)):
         if wd["status"] != "pending": raise HTTPException(409, f"Status is {wd['status']}")
         cur.execute("update withdrawal_requests set status='approved',updated_at=now() where id=%s", (wd_id,))
         services.audit(cur, a["name"], "withdrawal_approved", {"id": wd_id})
+        uid, amt = wd["user_id"], wd["amount_inr"]
+    tg_notify(_user_tg(uid), f"✅ Tumhari withdrawal request APPROVE ho gayi!\nAmount: ₹{amt}\nPaisa jald hi tumhari UPI par bhej diya jayega.")
     return {"ok": True}
 
 @app.post("/api/admin/withdrawals/{wd_id}/reject")
@@ -703,6 +714,8 @@ def admin_reject(wd_id: str, body: RejectIn, authorization: str | None = Header(
         cur.execute("update wallets set total_earned_coins=total_earned_coins-%s where user_id=%s",
                     (wd["coins"], wd["user_id"]))
         services.audit(cur, a["name"], "withdrawal_rejected", {"id": wd_id, "reason": body.reason})
+        uid, coins = wd["user_id"], wd["coins"]
+    tg_notify(_user_tg(uid), f"❌ Tumhari withdrawal request cancel ho gayi.\nWajah: {body.reason}\n🪙 {coins} coins tumhare balance me REFUND ho gaye hain. Dobara sahi UPI se request kar sakte ho.")
     return {"ok": True}
 
 @app.post("/api/admin/withdrawals/{wd_id}/mark-paid")
@@ -726,6 +739,8 @@ def admin_mark_paid(wd_id: str, body: PaidIn, authorization: str | None = Header
             values (%s,'manual',%s,'paid',%s)""", (wd_id, body.utr_reference, wd["amount_inr"]))
         services.audit(cur, a["name"], "withdrawal_marked_paid",
                        {"id": wd_id, "utr": body.utr_reference})
+        uid, amt, upi_id = wd["user_id"], wd["amount_inr"], wd["upi_id"]
+    tg_notify(_user_tg(uid), f"🎉 Payment bhej diya gaya!\nAmount: ₹{amt}\nUPI: {upi_id}\nUTR: {body.utr_reference or '-'}\nApna UPI app check karo. SK ADS use karne ke liye dhanyavaad!")
     return {"ok": True}
 
 @app.get("/api/admin/providers")
