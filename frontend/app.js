@@ -371,3 +371,48 @@ function showPopup(icon, title, msg) {
 }
 $("popup-ok").onclick = () => { $("popup").style.display = "none"; };
 $("popup").onclick = (e) => { if (e.target === $("popup")) $("popup").style.display = "none"; };
+
+// ---------- Extra mauka ad par ----------
+async function watchExtraAd(purpose, statusEl, doneMsg) {
+  const st = $(statusEl);
+  try {
+    if (!monetagReady) throw new Error("Ad abhi load ho raha hai, kuch second ruko.");
+    st.textContent = "Ad taiyaar ho raha hai…";
+    const session = await api("/api/ads/session", { method: "POST", body: { purpose } });
+    const show = window["show_" + cfg.monetag_zone_id];
+    try { await show({ type: "end", ymid: session.ymid, requestVar: session.request_var }); }
+    catch (e) {
+      st.textContent = String(e).includes("Empty feed")
+        ? "Abhi koi ad nahi mila. Kuch minute baad try karo."
+        : "Ad pura nahi dekha, extra mauka nahi mila.";
+      return;
+    }
+    st.textContent = "Ad ho gaya. Server se confirm ho raha hai…";
+    for (let i = 0; i < 15; i++) {
+      await new Promise(r => setTimeout(r, 2000));
+      const s = await api("/api/ads/status/" + session.ymid);
+      if (s.status === "credited") {
+        st.textContent = doneMsg;
+        showPopup("🎉", "Extra Mauka Mil Gaya!", doneMsg);
+        await refresh();
+        if (purpose === "extra_spin") loadSpin();
+        return;
+      }
+      if (s.status === "non_valued") {
+        st.textContent = "Ye ad network ne non-valued kaha, extra mauka nahi mila. Dobara try karo.";
+        return;
+      }
+    }
+    st.textContent = "Confirm pending hai — kuch minute me extra mauka apne aap mil jayega.";
+  } catch (e) { st.textContent = e.message; }
+}
+function loadSpin() {
+  api("/api/spin").then(r => {
+    $("spin-note").textContent = `Win up to 50 coins! Spins left today: ${r.spins_left}/${r.daily_limit}`;
+    $("btn-spin").disabled = r.spins_left <= 0;
+  }).catch(() => {});
+}
+$("btn-extra-spin").onclick = () =>
+  watchExtraAd("extra_spin", "spin-status", "🎡 1 extra spin mil gaya! Ab Spin Now dabao.");
+$("btn-extra-scratch").onclick = () =>
+  watchExtraAd("extra_scratch", "scratch-status", "🎫 1 extra scratch card mil gaya! Ab Scratch Karo dabao.");

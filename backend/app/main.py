@@ -162,8 +162,14 @@ def get_dashboard(authorization: str | None = Header(None)):
     with tx() as cur:
         return services.dashboard(cur, p["sub"])
 
+class AdSessionIn(BaseModel):
+    purpose: str = "earn"
+
 @app.post("/api/ads/session")
-def ad_session(authorization: str | None = Header(None)):
+def ad_session(body: AdSessionIn | None = None, authorization: str | None = Header(None)):
+    purpose = (body.purpose if body else "earn") or "earn"
+    if purpose not in ("earn", "extra_spin", "extra_scratch"):
+        raise HTTPException(422, "Unknown ad purpose")
     p = current_user(authorization); rate_limit("ads:" + p["sub"], 20)
     with tx() as cur:
         cfg = services.get_settings(cur)
@@ -172,10 +178,19 @@ def ad_session(authorization: str | None = Header(None)):
         if not (prov and prov["enabled"] and settings.monetag_configured):
             raise HTTPException(503, "Ads are not activated yet")
         cur.execute("""select count(*) c from ad_events where user_id=%s
+            and coalesce(request_var,'earn_button')='earn_button'
             and (created_at at time zone 'Asia/Kolkata')::date =
                 (now() at time zone 'Asia/Kolkata')::date""", (p["sub"],))
-        if int(cur.fetchone()["c"]) >= int(cfg["daily_ad_limit"]):
+        if purpose == "earn" and int(cur.fetchone()["c"]) >= int(cfg["daily_ad_limit"]):
             raise HTTPException(429, "Daily ad limit reached, come back tomorrow")
+        if purpose != "earn":
+            cap = 3 if purpose == "extra_spin" else 1
+            cur.execute("""select count(*) c from ad_events where user_id=%s
+                and request_var=%s and status='credited'
+                and (created_at at time zone 'Asia/Kolkata')::date =
+                    (now() at time zone 'Asia/Kolkata')::date""", (p["sub"], purpose))
+            if int(cur.fetchone()["c"]) >= cap:
+                raise HTTPException(429, "Aaj ke extra mauke khatam. Kal phir aana!")
         cur.execute("""select created_at from ad_events where user_id=%s
             order by created_at desc limit 1""", (p["sub"],))
         last = cur.fetchone()
@@ -183,10 +198,11 @@ def ad_session(authorization: str | None = Header(None)):
             wait = int(cfg["ad_cooldown_seconds"]) - (time.time() - last["created_at"].timestamp())
             if wait > 0: raise HTTPException(429, f"Wait {int(wait)+1}s before next ad")
         ymid = services.new_ymid()
+        rv = "earn_button" if purpose == "earn" else purpose
         cur.execute("""insert into ad_events(user_id,provider,ymid,zone_id,request_var)
-            values (%s,'monetag',%s,%s,'earn_button')""",
-            (p["sub"], ymid, settings.MONETAG_ZONE_ID))
-    return {"ymid": ymid, "request_var": "earn_button"}
+            values (%s,'monetag',%s,%s,%s)""",
+            (p["sub"], ymid, settings.MONETAG_ZONE_ID, rv))
+    return {"ymid": ymid, "request_var": rv}
 
 @app.get("/api/ads/status/{ymid}")
 def ad_status(ymid: str, authorization: str | None = Header(None)):
@@ -233,13 +249,14 @@ def monetag_postback(secret: str = "", ymid: str = "", zone_id: str = "",
             return {"ok": True, "already_processed": True}
         if reward_event_type == "valued":
             cfg = services.get_settings(cur)
-            coins = int(cfg["ad_reward_coins"])
+            coins = 0 if ev.get("request_var") in ("extra_spin", "extra_scratch") else int(cfg["ad_reward_coins"])
             cur.execute("""update ad_events set status='credited',reward_event_type=%s,
                 event_type=%s,estimated_price=%s,sub_zone_id=%s,reward_coins=%s,
                 credited_at=now() where id=%s""",
                 (reward_event_type, event_type, price, sub_zone_id, coins, ev["id"]))
-            services.credit(cur, ev["user_id"], coins, "ad_reward",
-                            reference=ymid, note="Verified rewarded ad")
+            if coins > 0:
+                services.credit(cur, ev["user_id"], coins, "ad_reward",
+                                reference=ymid, note="Verified rewarded ad")
             services.maybe_pay_referral(cur, ev["user_id"], cfg)
             services.audit(cur, "monetag_postback", "ad_credited",
                            {"ymid": ymid, "coins": coins, "estimated_price": str(price)})
@@ -435,6 +452,13 @@ MILESTONES = [
     {"invites": 120, "prize": "🍎 iPhone 17 Pro"},
 ]
 
+def _extra_today(cur, user_id, purpose):
+    cur.execute("""select count(*) as n from ad_events where user_id=%s
+        and request_var=%s and status='credited'
+        and (created_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date""",
+        (user_id, purpose))
+    return int(cur.fetchone()["n"])
+
 def _spins_today(cur, user_id):
     cur.execute("""select count(*) as n from transactions where user_id=%s and type='spin_wheel'
         and (created_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date""",
@@ -446,7 +470,9 @@ def spin_status(authorization: str | None = Header(None)):
     p = current_user(authorization)
     with tx() as cur:
         used = _spins_today(cur, p["sub"])
-    return {"spins_left": max(0, SPIN_DAILY_LIMIT - used), "daily_limit": SPIN_DAILY_LIMIT,
+        extra = min(3, _extra_today(cur, p["sub"], "extra_spin"))
+    return {"spins_left": max(0, SPIN_DAILY_LIMIT + extra - used), "daily_limit": SPIN_DAILY_LIMIT + extra,
+            "extra_used": extra,
             "prizes": [c for c, _ in SPIN_PRIZES]}
 
 @app.post("/api/spin")
@@ -455,8 +481,9 @@ def spin(authorization: str | None = Header(None)):
     import secrets as _secrets
     with tx() as cur:
         used = _spins_today(cur, p["sub"])
-        if used >= SPIN_DAILY_LIMIT:
-            raise HTTPException(429, "Daily spin limit reached. Come back tomorrow!")
+        allowed = SPIN_DAILY_LIMIT + min(3, _extra_today(cur, p["sub"], "extra_spin"))
+        if used >= allowed:
+            raise HTTPException(429, "Free spin khatam! Ad dekho, 1 extra spin pao.")
         total_w = sum(w for _, w in SPIN_PRIZES)
         roll = _secrets.randbelow(total_w)
         prize, acc = 0, 0
@@ -473,7 +500,7 @@ def spin(authorization: str | None = Header(None)):
                 values (%s,'spin_wheel',0,%s,'Spin wheel - better luck')""", (p["sub"], bal))
         services.audit(cur, p["sub"], "spin_wheel", {"prize": prize})
     return {"prize_coins": prize, "balance": bal,
-            "spins_left": max(0, SPIN_DAILY_LIMIT - used - 1)}
+            "spins_left": max(0, allowed - used - 1)}
 
 class ClaimIn(BaseModel):
     invites: int
@@ -564,8 +591,9 @@ def scratch(authorization: str | None = Header(None)):
         cur.execute("""select count(*) as n from transactions where user_id=%s and type='scratch_card'
             and (created_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date""",
             (p["sub"],))
-        if int(cur.fetchone()["n"]) >= 1:
-            raise HTTPException(429, "Aaj ka scratch card ho gaya. Kal phir aana!")
+        allowed = 1 + min(1, _extra_today(cur, p["sub"], "extra_scratch"))
+        if int(cur.fetchone()["n"]) >= allowed:
+            raise HTTPException(429, "Aaj ka free scratch card ho gaya! Ad dekho, 1 extra card pao.")
         prizes = [(0,30),(5,30),(10,22),(20,12),(50,6)]
         roll = _secrets.randbelow(sum(w for _,w in prizes)); prize=0; acc=0
         for coins,w in prizes:
