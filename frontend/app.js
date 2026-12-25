@@ -6,15 +6,29 @@ const $ = (id) => document.getElementById(id);
 const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
 
 async function api(path, opts = {}) {
-  const r = await fetch(API + path, {
-    method: opts.method || "GET",
-    headers: { "Content-Type": "application/json",
-               ...(token ? { Authorization: "Bearer " + token } : {}) },
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-  });
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.detail || ("Server error " + r.status));
-  return data;
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(API + path, {
+        method: opts.method || "GET",
+        headers: { "Content-Type": "application/json",
+                   ...(token ? { Authorization: "Bearer " + token } : {}) },
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.detail || ("Server error " + r.status));
+      return data;
+    } catch (e) {
+      // Server (free plan) soya hua ho to jagane me time lagta hai — dobara try karo.
+      if (e instanceof TypeError) {
+        lastErr = new Error("Server jag raha hai… 10 second baad dobara try karo.");
+        await new Promise(res => setTimeout(res, 6000));
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw lastErr || new Error("Network problem, dobara try karo.");
 }
 function animateNum(el, to) {
   const from = 0, t0 = performance.now();
@@ -339,7 +353,10 @@ $("btn-scratch").onclick = async () => {
     }, 6000);
   } catch (e) {
     $("scratch-status").textContent = e.message;
-    showPopup("⏰", "Aaj ka card ho gaya", e.message);
+    if (e.message.includes("scratch card ho gaya") || e.message.includes("extra card"))
+      showPopup("⏰", "Aaj ka card ho gaya", e.message);
+    else
+      showPopup("📡", "Server jag raha hai", "Thodi der ruko aur dobara Scratch Karo dabao. Tumhara card gaya nahi hai.");
     btn.disabled = false;
   }
 };
